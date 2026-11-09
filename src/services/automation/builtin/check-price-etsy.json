@@ -1,0 +1,1 @@
+{"description":"Open an Etsy search for a handmade mug and capture the results page to check prices.","name":"check-price-etsy","steps":[{"type":"navigate","url":"https://www.etsy.com/search?q=handmade+mug"},{"seconds":3,"type":"wait"},{"pixels":600,"type":"scroll"},{"seconds":1,"type":"wait"},{"type":"screenshot"},{"script":"document.title","type":"evaluate"}]}

@@ -67,7 +67,7 @@ def launch_browser(
         True,
         description=(
             "If true (default), block until the browser is ready or has failed, "
-            f"up to {LAUNCH_WAIT_TIMEOUT}s (FOXPROFILE_LAUNCH_TIMEOUT). "
+            f"up to {LAUNCH_WAIT_TIMEOUT}s (MULTIFOX_LAUNCH_TIMEOUT). "
             "Pass wait=false to return 202 immediately and poll GET /{name}/status."
         ),
     ),

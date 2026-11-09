@@ -2,11 +2,11 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-FoxProfile is a Python 3.10+ manager for [Camoufox](https://github.com/daijro/camoufox) anti-detect browser profiles: a Flet desktop UI, a FastAPI REST API + single-file web panel, and an MCP server for AI agents.
+MultiFox is a Python 3.10+ manager for [Camoufox](https://github.com/daijro/camoufox) anti-detect browser profiles: a Flet desktop UI, a FastAPI REST API + single-file web panel, and an MCP server for AI agents.
 
 ## Open source first
 
-This is a public MIT-licensed repository (`github.com/chienbm98/foxprofile`). Everything committed, including commit messages, PR descriptions, test fixtures and docs, is published and stays in git history.
+This is a public MIT-licensed repository (`github.com/Shakeelmaxud/multifox`). Everything committed, including commit messages, PR descriptions, test fixtures and docs, is published and stays in git history.
 
 - No secrets or personal data in tracked files or history: real proxies and their credentials, cookies, API tokens, server/VPS IPs and hostnames, provider names, personal or work emails, local paths such as `/Users/<name>/`, investigation logs. Commit with the repo's GitHub noreply identity.
 - Examples, tests and screenshots use fake data: IPs from the documentation ranges `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, placeholder credentials (`user:pass`), made-up profile names.
@@ -23,7 +23,7 @@ python -m camoufox fetch                # download the browser; needed only to a
 
 python -m src.main                      # desktop app + API on 127.0.0.1:8000
 python -m src.server [--port N] [--headed]   # API + web panel at /, no desktop window, browsers hidden
-python foxprofile_mcp.py                # MCP over stdio (client of a running API; FOXPROFILE_URL / FOXPROFILE_API_TOKEN)
+python multifox_mcp.py                # MCP over stdio (client of a running API; MULTIFOX_URL / MULTIFOX_API_TOKEN)
 
 ruff check src tests chrome_engine
 ruff format --check src tests chrome_engine
@@ -31,7 +31,7 @@ pytest                                  # tests + chrome_engine/tests; real-brow
 pytest tests/test_validation.py::test_parse_proxy_with_auth   # single test
 ```
 
-CI (`.github/workflows/ci.yml`) runs lint plus pytest on Windows/macOS/Linux × Python 3.10/3.12. `tests/e2e/*.py` are manual scripts against a real FoxProfile (browser + network) and are not part of pytest; see `tests/e2e/README.md`, and point them at a scratch `FOXPROFILE_DATA_DIR` / `FOXPROFILE_PROFILES_FILE`.
+CI (`.github/workflows/ci.yml`) runs lint plus pytest on Windows/macOS/Linux × Python 3.10/3.12. `tests/e2e/*.py` are manual scripts against a real MultiFox (browser + network) and are not part of pytest; see `tests/e2e/README.md`, and point them at a scratch `MULTIFOX_DATA_DIR` / `MULTIFOX_PROFILES_FILE`.
 
 Run everything from the repo root: `profiles.json`, `camoufox_data/`, `logs/` and `.env` are resolved relative to the working directory.
 
@@ -49,9 +49,9 @@ Run everything from the repo root: `profiles.json`, `camoufox_data/`, `logs/` an
 
 **MCP is a REST client.** `src/mcp_server/server.py` defines the tools with FastMCP and calls the REST API over HTTP. The same tools are also served over Streamable HTTP at `/mcp` (`api/mcp_http.py`), calling back into the API through `self_url` on loopback. A new capability therefore usually needs a REST route first, then an MCP tool. MCP deliberately has no delete tool.
 
-**Auth.** `FOXPROFILE_API_TOKEN` protects the REST routers, the web panel and `/mcp` (`/health` and `/info` stay public). `check_bind_safety` refuses to start on a non-loopback host without a 24+ character token. Without a token, `LocalOnlyGuard` blocks CSRF/DNS-rebinding requests from websites.
+**Auth.** `MULTIFOX_API_TOKEN` protects the REST routers, the web panel and `/mcp` (`/health` and `/info` stay public). `check_bind_safety` refuses to start on a non-loopback host without a 24+ character token. Without a token, `LocalOnlyGuard` blocks CSRF/DNS-rebinding requests from websites.
 
-**Config** is read from `FOXPROFILE_*` env vars (and `.env`) at import time in `src/core/config.py`. Anything that must change it, like server mode defaulting `FOXPROFILE_HEADLESS=true`, has to set the env var before `src.core.config` is imported; runner subprocesses inherit it through the environment.
+**Config** is read from `MULTIFOX_*` env vars (and `.env`) at import time in `src/core/config.py`. Anything that must change it, like server mode defaulting `MULTIFOX_HEADLESS=true`, has to set the env var before `src.core.config` is imported; runner subprocesses inherit it through the environment.
 
 **UI.** The web panel is one static file, `src/web/index.html` (no build step, no external requests), served at `/`; its design tokens are the CSS custom properties in `:root` and its strings live in its own `I18N` object (vi + en), not in `strings.py`. Fonts (Be Vietnam Pro, JetBrains Mono, OFL) ship in `src/assets/fonts/` and are served publicly at `/assets/fonts/{name}` for the panel and registered by `theme/page.py` for Flet (one family per weight, since Flet maps one file per family). The Flet app is `src/ui/`: `theme/colors.py` (`COLORS` + font family constants) and `theme/styles.py` hold the tokens; `App._build_ui()` builds every control and is called again by `_set_language()`, because `strings.set_language()` only changes what `get_string` returns for controls built afterwards. Profile rows share one column grid (`profile_card.COLUMNS`) with the header row.
 

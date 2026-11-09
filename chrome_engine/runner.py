@@ -1,4 +1,4 @@
-"""FoxProfile runner for the Chrome engine.
+"""MultiFox runner for the Chrome engine.
 
 Same command line and stdout protocol as src/services/browser/runner.py, so
 BrowserLauncher can start a Chrome profile exactly like a Camoufox one:
@@ -7,7 +7,7 @@ BrowserLauncher can start a Chrome profile exactly like a Camoufox one:
 
 prints CONTROL:<port>:<token>, then BROWSER_STARTED, and BROWSER_CLOSED when
 the last tab closes (or LAUNCH_FAILED: ...). The page-control server, tab
-restore and tab snapshots are FoxProfile's own, shared with Camoufox.
+restore and tab snapshots are MultiFox's own, shared with Camoufox.
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ from chrome_engine import fetch
 from chrome_engine.engine import ChromeEngine
 from src.core.config import DATA_DIR, HEADLESS, RESTORE_TABS
 from src.services.browser import control, session
+from src.services.browser.extensions import chrome_load_extension_arg
 from src.services.browser.runner import restore_tabs, snapshot_tabs
 
 _shutdown = asyncio.Event()
@@ -79,6 +80,14 @@ async def run_browser(
 ) -> int:
     profile_dir = os.path.join(os.getcwd(), DATA_DIR, profile_name)
     proxy = proxy_str if proxy_str and proxy_str != "None" else None
+    # Per-profile extensions, if any are installed and enabled: Chromium
+    # loads unpacked extensions via --load-extension. A corrupt store must
+    # not stop the launch; warn and start without extensions instead.
+    try:
+        extension_arg = chrome_load_extension_arg(profile_dir)
+    except Exception as e:
+        _say(f"Warning: could not read installed extensions: {e}")
+        extension_arg = None
     engine = ChromeEngine(
         profile_dir,
         platform=os_type,
@@ -87,6 +96,7 @@ async def run_browser(
         # "" keeps the timezone / locale following the proxy's exit IP.
         timezone=timezone,
         locale=locale,
+        extra_args=[extension_arg] if extension_arg else [],
     )
     _say(f"Starting Chrome engine for {profile_name}...")
     try:

@@ -15,6 +15,7 @@ from camoufox.virtdisplay import VirtualDisplay
 from src.core.config import DATA_DIR, HEADLESS, RESTORE_TABS
 from src.services.browser import control, session
 from src.services.browser import display as xvfb
+from src.services.browser.extensions import enabled_extension_dirs
 from src.services.browser.fingerprint import load_or_create
 from src.services.proxy.geo_check import requests_proxy_url
 from src.utils.proxy_parser import parse_proxy
@@ -189,6 +190,17 @@ async def run_browser(
         **geo_overrides(timezone, locale),
     }
 
+    # Per-profile extensions, if any are installed and enabled: Camoufox
+    # takes paths to extracted addons. A corrupt store must not stop the
+    # launch; warn and start without extensions instead.
+    try:
+        addon_dirs = enabled_extension_dirs(profile_dir, "firefox")
+    except Exception as e:
+        _safe_print(f"Warning: could not read installed extensions: {e}")
+        addon_dirs = []
+    if addon_dirs:
+        launch_config["addons"] = addon_dirs
+
     proxy_config = parse_proxy(proxy_str)
     if proxy_config:
         launch_config["proxy"] = proxy_config
@@ -276,7 +288,11 @@ async def run_browser(
         _safe_print("LAUNCH_CANCELLED")
         return 1
     except Exception as e:
-        _safe_print(f"LAUNCH_FAILED: {type(e).__name__}: {_compact_error(e, 220)}")
+        # 1000 chars: the old 220-char cap hid the real cause of launch
+        # failures (e.g. "no DISPLAY environment variable specified" was cut
+        # off). The full error is still not printed — this is the single
+        # line the launcher parses for LAUNCH_FAILED.
+        _safe_print(f"LAUNCH_FAILED: {type(e).__name__}: {_compact_error(e, 1000)}")
         return 1
     finally:
         if display:

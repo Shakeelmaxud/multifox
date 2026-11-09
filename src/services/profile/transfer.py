@@ -5,7 +5,7 @@ import zipfile
 from datetime import datetime
 
 from ...core.logging import get_logger
-from ...models.profile import ENGINES, Profile
+from ...models.profile import ENGINES, Profile, normalize_tags
 from ...utils.validation import (
     valid_or_none,
     validate_locale,
@@ -97,6 +97,12 @@ def import_from_zip(
                 engine=profile_data.get("engine")
                 if profile_data.get("engine") in ENGINES
                 else "camoufox",
+                # Archives written before notes/tags existed have neither key;
+                # Profile defaults cover that. normalize_tags keeps old data lenient.
+                notes=profile_data.get("notes")
+                if isinstance(profile_data.get("notes"), str)
+                else "",
+                tags=normalize_tags(profile_data.get("tags")),
             )
 
             data_files = [f for f in zipf.namelist() if f.startswith("data/")]

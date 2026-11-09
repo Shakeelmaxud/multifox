@@ -8,7 +8,14 @@ from ...core.config import API_PORT, API_TOKEN
 from ...core.strings import get_string
 from ...services import mcp_setup
 from ..theme.colors import COLORS
-from ..theme.styles import ACCENT_STYLE, OUTLINE_STYLE
+from ..theme.styles import (
+    ACCENT_STYLE,
+    DIALOG_ACTIONS_PADDING,
+    DIALOG_CONTENT_PADDING,
+    DIALOG_SHAPE,
+    DIALOG_TITLE_PADDING,
+    OUTLINE_STYLE,
+)
 
 _API_URL = f"http://127.0.0.1:{API_PORT}"
 _MCP_URL = f"{_API_URL}/mcp"
@@ -108,6 +115,10 @@ def open_mcp_guide(page: ft.Page, clipboard: ft.Clipboard) -> None:
     dlg = ft.AlertDialog(
         modal=True,
         bgcolor=COLORS["card_bg"],
+        shape=DIALOG_SHAPE,
+        title_padding=DIALOG_TITLE_PADDING,
+        content_padding=DIALOG_CONTENT_PADDING,
+        actions_padding=DIALOG_ACTIONS_PADDING,
         title=ft.Row(
             spacing=10,
             controls=[

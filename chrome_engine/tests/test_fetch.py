@@ -152,7 +152,7 @@ def test_uninstall(tmp_path, fake_release):
 
 
 def test_engine_home_override(monkeypatch, tmp_path):
-    monkeypatch.setenv("FOXPROFILE_CHROME_HOME", str(tmp_path))
+    monkeypatch.setenv("MULTIFOX_CHROME_HOME", str(tmp_path))
     assert fetch.engine_home() == tmp_path
 
 

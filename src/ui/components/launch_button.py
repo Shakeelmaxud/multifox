@@ -18,13 +18,13 @@ def build_launch_button(
     """Create the context-aware Launch / Stop / Loading button."""
     if is_loading:
         return ft.Button(
-            content=ft.ProgressRing(width=16, height=16, stroke_width=2, color=COLORS["text_sub"]),
+            content=ft.ProgressRing(width=16, height=16, stroke_width=2, color=COLORS["accent"]),
             width=_WIDTH,
             height=_HEIGHT,
             disabled=True,
             tooltip=get_string("loading"),
             style=ft.ButtonStyle(
-                shape=ft.RoundedRectangleBorder(radius=8),
+                shape=ft.RoundedRectangleBorder(radius=10),
                 bgcolor=COLORS["paper_sunk"],
             ),
         )

@@ -1,0 +1,1 @@
+{"description":"Open linkedin.com/login and capture the login page.","name":"visit-linkedin-login","steps":[{"type":"navigate","url":"https://www.linkedin.com/login"},{"seconds":3,"type":"wait"},{"type":"screenshot"}]}

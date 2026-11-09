@@ -191,3 +191,8 @@ e2e-output/
 .impeccable/questions/
 .impeccable/mocks/
 .DS_Store
+
+# MultiFox owner-side key material (NEVER commit)
+licence-owner/
+update-owner/
+owner-keys-backup/

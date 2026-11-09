@@ -2,6 +2,7 @@ import flet as ft
 
 from ...core.strings import get_string
 from ..theme.colors import COLORS, FONT_BOLD
+from ..theme.styles import CARD_SHADOW
 
 
 def build_content_area(
@@ -19,7 +20,8 @@ def build_content_area(
         expand=True,
         bgcolor=COLORS["card_bg"],
         border=ft.Border.all(1, COLORS["card_border"]),
-        border_radius=10,
+        border_radius=12,
+        shadow=CARD_SHADOW,
         clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
         content=ft.Column(
             spacing=0,

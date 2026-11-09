@@ -1,13 +1,13 @@
 [Unit]
-Description=FoxProfile (Camoufox profile manager)
+Description=MultiFox (Camoufox profile manager)
 After=network-online.target
 Wants=network-online.target
 
 [Service]
-User=foxprofile
-Group=foxprofile
-WorkingDirectory=/opt/foxprofile/app
-ExecStart=/opt/foxprofile/app/.venv/bin/python -m src.server
+User=multifox
+Group=multifox
+WorkingDirectory=/opt/multifox/app
+ExecStart=/opt/multifox/app/.venv/bin/python -m src.server
 Restart=on-failure
 RestartSec=5
 # Hardening: the service can only write its own directory.
@@ -15,7 +15,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/opt/foxprofile
+ReadWritePaths=/opt/multifox
 ProtectKernelTunables=true
 ProtectControlGroups=true
 

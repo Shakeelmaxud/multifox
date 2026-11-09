@@ -11,6 +11,7 @@ from typing import Any
 from ...core.logging import get_logger
 from ...core.strings import get_string
 from ...models.profile import Profile
+from ..proxy.failsafe import verify_proxy_before_launch
 from .control import TOKEN_HEADER
 from .process import spawn_browser, terminate, wait_for_exit
 
@@ -56,14 +57,27 @@ class BrowserControlError(Exception):
 
 
 class BrowserLauncher:
-    def __init__(self) -> None:
+    def __init__(self, vault_service=None) -> None:
         self._lock = threading.Lock()
         self._active_sessions: dict[str, subprocess.Popen] = {}
         self._stop_notifiers: dict[str, threading.Event] = {}
         self._launch_results: dict[str, _LaunchResult] = {}
         self._busy: set[str] = set()
         self._controls: dict[str, tuple[int, str]] = {}
+        # Vault: when attached, the launch-time proxy is resolved here —
+        # credentials stored in the vault are re-assembled onto the
+        # profile's scheme://host:port, and a launch that needs vault
+        # credentials while locked is refused before any browser spawns.
+        self._vault_service = vault_service
         atexit.register(self.shutdown_all)
+
+    @property
+    def vault_service(self):
+        return self._vault_service
+
+    @vault_service.setter
+    def vault_service(self, service) -> None:
+        self._vault_service = service
 
     @contextlib.contextmanager
     def exclusive(self, profile_name: str) -> Iterator[None]:
@@ -160,7 +174,21 @@ class BrowserLauncher:
                 on_start()
 
             try:
-                proc = spawn_browser(profile)
+                # Vault: resolve the launch-time proxy first. While the
+                # vault is locked and this profile's credentials live in
+                # it, resolve_profile_for_launch raises VaultLockedError,
+                # caught below like any spawn failure — no browser spawns
+                # and wait_for_launch() reports the locked-vault message.
+                launch_profile = profile
+                if self._vault_service is not None:
+                    launch_profile = self._vault_service.resolve_profile_for_launch(profile)
+                # Proxy fail-safe: a dead proxy (or one that rejects its
+                # credentials) blocks the launch here, before any browser is
+                # spawned. The exception is caught below like any spawn
+                # failure, so wait_for_launch() — and the API launch route —
+                # report the dead-proxy message to the caller.
+                verify_proxy_before_launch(launch_profile.proxy)
+                proc = spawn_browser(launch_profile)
                 with self._lock:
                     self._active_sessions[profile.name] = proc
                     self._stop_notifiers[profile.name] = stop_event
@@ -204,6 +232,25 @@ class BrowserLauncher:
             notifier.set()
         terminate(proc, profile_name, timeout)
         logger.info("Stopped browser for profile: %s", profile_name)
+        # A sync session mirrors the source profile's input: with the source
+        # gone there is nothing to mirror, so the session ends here — this
+        # covers stops from the desktop app, the API and warm-up cleanup.
+        # Local import: the synchronizer only needs the launcher protocol,
+        # and the launcher must not import it at module load.
+        try:
+            from .synchronizer import get_sync_manager
+
+            manager = get_sync_manager()
+            for session in manager.list_sessions():
+                if session.active and session.source == profile_name:
+                    manager.stop_session(session.id)
+                    logger.info(
+                        "Stopped sync session %s (source %s stopped)",
+                        session.id,
+                        profile_name,
+                    )
+        except Exception as e:  # noqa: BLE001 - never fail a stop over sync
+            logger.warning("Could not stop sync sessions for %s: %s", profile_name, e)
         return True
 
     def control(

@@ -9,16 +9,17 @@ from .colors import COLORS, FONT, FONT_BOLD, FONT_DATA, FONT_MEDIUM, FONT_SEMIBO
 def build_page_theme() -> ft.Theme:
     return ft.Theme(
         font_family=FONT,
-        color_scheme_seed=COLORS["sidebar"],
+        color_scheme_seed=COLORS["accent"],
         color_scheme=ft.ColorScheme(
-            primary=COLORS["sidebar"],
+            primary=COLORS["accent"],
             on_primary="#FFFFFF",
-            secondary=COLORS["accent"],
+            secondary=COLORS["live"],
             surface=COLORS["card_bg"],
             on_surface=COLORS["text_main"],
             on_surface_variant=COLORS["text_sub"],
             surface_container=COLORS["bg"],
-            surface_container_high=COLORS["card_bg"],
+            surface_container_high=COLORS["surface_elevated"],
+            surface_container_lowest=COLORS["paper_sunk"],
             outline=COLORS["rule_strong"],
             outline_variant=COLORS["card_border"],
             error=COLORS["error"],
@@ -29,11 +30,11 @@ def build_page_theme() -> ft.Theme:
             radius=8,
         ),
         tooltip_theme=ft.TooltipTheme(
-            decoration=ft.BoxDecoration(bgcolor=COLORS["text_main"], border_radius=6),
-            text_style=ft.TextStyle(color="#F2F4F1", size=12),
+            decoration=ft.BoxDecoration(bgcolor=COLORS["surface_elevated"], border_radius=6),
+            text_style=ft.TextStyle(color=COLORS["text_main"], size=12),
         ),
         checkbox_theme=ft.CheckboxTheme(
-            fill_color={ft.ControlState.SELECTED: COLORS["sidebar"]},
+            fill_color={ft.ControlState.SELECTED: COLORS["accent"]},
             border_side=ft.BorderSide(1.5, COLORS["text_sub"]),
             shape=ft.RoundedRectangleBorder(radius=4),
         ),
@@ -58,7 +59,7 @@ def build_os_dropdown(value: str = "windows") -> ft.Dropdown:
         bgcolor=COLORS["input_bg"],
         color=COLORS["text_main"],
         border_color=COLORS["rule_strong"],
-        focused_border_color=COLORS["sidebar"],
+        focused_border_color=COLORS["accent"],
         label_style=ft.TextStyle(color=COLORS["text_sub"]),
         border_radius=8,
         options=[
@@ -77,7 +78,7 @@ def build_engine_dropdown(value: str = "camoufox", disabled: bool = False) -> ft
         bgcolor=COLORS["input_bg"],
         color=COLORS["text_main"],
         border_color=COLORS["rule_strong"],
-        focused_border_color=COLORS["sidebar"],
+        focused_border_color=COLORS["accent"],
         label_style=ft.TextStyle(color=COLORS["text_sub"]),
         border_radius=8,
         options=[
@@ -101,6 +102,6 @@ def configure_page(page: ft.Page) -> None:
 
     page.padding = page.spacing = 0
     page.fonts = dict(_FONT_FILES)
-    page.theme_mode = ft.ThemeMode.LIGHT
+    page.theme_mode = ft.ThemeMode.DARK
     page.bgcolor = COLORS["bg"]
     page.theme = build_page_theme()

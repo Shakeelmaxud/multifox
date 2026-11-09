@@ -1,0 +1,1 @@
+{"description":"Open the CPython releases page on GitHub and capture the latest releases.","name":"check-release-page","steps":[{"type":"navigate","url":"https://github.com/python/cpython/releases"},{"seconds":3,"type":"wait"},{"pixels":600,"type":"scroll"},{"type":"screenshot"},{"script":"document.title","type":"evaluate"}]}

@@ -15,21 +15,21 @@ def _by_id(configs):
 def test_configs_without_token_have_no_auth():
     configs = _by_id(mcp_setup.build_configs(URL, None, local=False))
     assert set(configs) == {"claude-code", "cursor", "vscode", "claude-desktop"}
-    assert configs["claude-code"].code == f"claude mcp add --transport http foxprofile {URL}"
-    assert "headers" not in json.loads(configs["cursor"].code)["mcpServers"]["foxprofile"]
+    assert configs["claude-code"].code == f"claude mcp add --transport http multifox {URL}"
+    assert "headers" not in json.loads(configs["cursor"].code)["mcpServers"]["multifox"]
     assert "Authorization" not in configs["claude-desktop"].code
 
 
 def test_configs_with_token_are_valid_json_and_carry_header():
     configs = _by_id(mcp_setup.build_configs(URL, "tok", local=False))
     assert '--header "Authorization: Bearer tok"' in configs["claude-code"].code
-    cursor = json.loads(configs["cursor"].code)["mcpServers"]["foxprofile"]
+    cursor = json.loads(configs["cursor"].code)["mcpServers"]["multifox"]
     assert cursor == {"url": URL, "headers": {"Authorization": "Bearer tok"}}
-    vscode = json.loads(configs["vscode"].code)["servers"]["foxprofile"]
+    vscode = json.loads(configs["vscode"].code)["servers"]["multifox"]
     assert vscode["type"] == "http" and vscode["headers"]["Authorization"] == "Bearer tok"
-    desktop = json.loads(configs["claude-desktop"].code)["mcpServers"]["foxprofile"]
+    desktop = json.loads(configs["claude-desktop"].code)["mcpServers"]["multifox"]
     assert desktop["command"] == "npx" and URL in desktop["args"]
-    assert desktop["env"]["FOXPROFILE_AUTH"] == "Bearer tok"
+    assert desktop["env"]["MULTIFOX_AUTH"] == "Bearer tok"
 
 
 def test_local_desktop_config_uses_stdio_bridge():
@@ -42,10 +42,10 @@ def test_local_desktop_config_uses_stdio_bridge():
             api_url="http://127.0.0.1:8000",
         ),
     )
-    desktop = json.loads(configs["claude-desktop"].code)["mcpServers"]["foxprofile"]
+    desktop = json.loads(configs["claude-desktop"].code)["mcpServers"]["multifox"]
     assert desktop["command"] == "py"
     assert desktop["args"] == [str(mcp_setup.MCP_SCRIPT)]
-    assert desktop["env"] == {"FOXPROFILE_URL": "http://127.0.0.1:8000"}
+    assert desktop["env"] == {"MULTIFOX_URL": "http://127.0.0.1:8000"}
     assert mcp_setup.MCP_SCRIPT.exists()
 
 
@@ -85,4 +85,4 @@ def test_mcp_endpoint_requires_token():
             headers={**_HEADERS, "Authorization": "Bearer " + "x" * 32},
         )
         assert ok.status_code == 200
-        assert ok.json()["result"]["serverInfo"]["name"] == "foxprofile"
+        assert ok.json()["result"]["serverInfo"]["name"] == "multifox"

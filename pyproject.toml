@@ -1,19 +1,19 @@
 [project]
-name = "foxprofile"
+name = "multifox"
 version = "2.4.0"
 description = "Anti-detect browser profile manager for Camoufox"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
-authors = [{ name = "chienbm98" }]
+authors = [{ name = "chienbm98" }, { name = "Shakeel Ahmad" }]
 keywords = ["anti-detect", "browser-profiles", "camoufox", "fingerprint", "proxy", "mcp"]
 # Runtime dependencies live in requirements.txt (this is an application, not a library).
 
 [project.urls]
-Homepage = "https://github.com/chienbm98/foxprofile"
-Issues = "https://github.com/chienbm98/foxprofile/issues"
-Changelog = "https://github.com/chienbm98/foxprofile/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/Shakeelmaxud/multifox"
+Issues = "https://github.com/Shakeelmaxud/multifox/issues"
+Changelog = "https://github.com/Shakeelmaxud/multifox/blob/main/CHANGELOG.md"
 
 [tool.ruff]
 line-length = 100
@@ -34,7 +34,7 @@ known-first-party = ["src"]
 testpaths = ["tests", "chrome_engine/tests"]
 
 [tool.ruff.lint.per-file-ignores]
-# Standalone scripts that drive a running FoxProfile; one must edit sys.path first.
+# Standalone scripts that drive a running MultiFox; one must edit sys.path first.
 "tests/e2e/control_e2e.py" = ["E402"]
 "chrome_engine/e2e/*.py" = ["E402"]
 "chrome_engine/runner.py" = ["E402"]

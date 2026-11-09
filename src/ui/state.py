@@ -10,6 +10,11 @@ class AppState:
     def __init__(self) -> None:
         self.current_page: int = 1
         self.search_query: str = ""
+        # Exact tag filter set by clicking a tag chip (on_tag). Kept
+        # separate from search_query: a chip click is an exact tag match
+        # (like the API ?tag= filter), while the search box is a
+        # substring match over name/notes/tags.
+        self.tag_filter: str = ""
         self.log_collapsed: bool = False
 
         self._log_lines: list[str] = []

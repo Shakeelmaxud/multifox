@@ -1,4 +1,15 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from ...models.profile import normalize_tags
+
+
+def _normalize_tags_value(v: list[str] | None) -> list[str] | None:
+    """Normalize tags so the API stores them already stripped, lowercased and
+    deduped; count/length limits are still enforced in the route (400 with a
+    message) rather than failing schema validation."""
+    if v is None:
+        return None
+    return normalize_tags(v)
 
 
 class ProfileCreate(BaseModel):
@@ -16,6 +27,20 @@ class ProfileCreate(BaseModel):
         description="camoufox (Firefox) or chrome (Chromium, fingerprint-chromium). "
         "Fixed once the profile is created",
     )
+    notes: str = Field(
+        "",
+        description="Free-text note about what the profile is for (max 2000 characters)",
+    )
+    tags: list[str] = Field(
+        default_factory=list,
+        description="Short labels to find the profile again; "
+        "stripped, lowercased and deduped, max 10 tags of max 20 characters each",
+    )
+
+    @field_validator("tags", mode="before")
+    @classmethod
+    def _normalize_tags(cls, v: list[str] | None) -> list[str] | None:
+        return _normalize_tags_value(v)
 
 
 class ProfileUpdate(BaseModel):
@@ -27,6 +52,19 @@ class ProfileUpdate(BaseModel):
     timezone: str | None = Field(None, description='"" switches back to automatic')
     locale: str | None = Field(None, description='"" switches back to automatic')
     engine: str | None = Field(None, description="Cannot be changed; only the current value")
+    notes: str | None = Field(
+        None,
+        description='Free-text note; "" clears it (max 2000 characters)',
+    )
+    tags: list[str] | None = Field(
+        None,
+        description="Replaces the tag list; [] clears it. Same normalization/limits as create",
+    )
+
+    @field_validator("tags", mode="before")
+    @classmethod
+    def _normalize_tags(cls, v: list[str] | None) -> list[str] | None:
+        return _normalize_tags_value(v)
 
 
 class ProfileResponse(BaseModel):
@@ -36,6 +74,8 @@ class ProfileResponse(BaseModel):
     timezone: str | None = None
     locale: str | None = None
     engine: str = "camoufox"
+    notes: str = ""
+    tags: list[str] = Field(default_factory=list)
     data_dir: str
     is_running: bool
 

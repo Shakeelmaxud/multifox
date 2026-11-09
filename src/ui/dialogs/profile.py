@@ -6,7 +6,7 @@ import flet as ft
 
 from ...core.strings import get_string
 from ...interfaces.protocols import IProxyService
-from ...models.profile import Profile
+from ...models.profile import Profile, normalize_tags, validate_notes, validate_tags
 from ...services.proxy.geo_check import GeoCheckResult, check_geo
 from ...utils.validation import (
     validate_locale,
@@ -16,13 +16,21 @@ from ...utils.validation import (
 )
 from ..theme.colors import COLORS, FONT_BOLD, FONT_DATA, FONT_SEMIBOLD
 from ..theme.page import build_engine_dropdown, build_os_dropdown
-from ..theme.styles import ACCENT_STYLE, DLG_FIELD_KWARGS, OUTLINE_STYLE
+from ..theme.styles import (
+    ACCENT_STYLE,
+    DIALOG_ACTIONS_PADDING,
+    DIALOG_CONTENT_PADDING,
+    DIALOG_SHAPE,
+    DIALOG_TITLE_PADDING,
+    DLG_FIELD_KWARGS,
+    OUTLINE_STYLE,
+)
 
 
 def open_profile_dialog(
     page: ft.Page,
     proxy_service: IProxyService,
-    on_save: Callable[[str, str, str, str, str, str], str | None],
+    on_save: Callable[[str, str, str, str, str, str, str, list[str]], str | None],
     profile: Profile | None = None,
 ) -> None:
     is_edit = profile is not None
@@ -99,6 +107,21 @@ def open_profile_dialog(
     geo_result = ft.Column(spacing=4, visible=False, scroll=ft.ScrollMode.AUTO)
     name_error = ft.Text("", size=12, color=COLORS["error"], visible=False)
     proxy_error = ft.Text("", size=12, color=COLORS["error"], visible=False)
+    notes_field = ft.TextField(
+        value=(profile.notes or "") if profile is not None else "",
+        hint_text=get_string("profile_notes_placeholder"),
+        multiline=True,
+        min_lines=2,
+        max_lines=3,
+        max_length=2000,
+        **DLG_FIELD_KWARGS,
+    )
+    tags_field = ft.TextField(
+        value=", ".join(profile.tags) if profile is not None and profile.tags else "",
+        hint_text=get_string("profile_tags_placeholder"),
+        **DLG_FIELD_KWARGS,
+    )
+    meta_error = ft.Text("", size=12, color=COLORS["error"], visible=False)
     check_btn = ft.OutlinedButton(
         get_string("check_proxy"),
         icon=ft.Icons.WIFI_FIND,
@@ -131,7 +154,10 @@ def open_profile_dialog(
         engine = engine_dropdown.value or "camoufox"
         timezone = (timezone_field.value or "").strip()
         locale = (locale_field.value or "").strip()
+        notes = notes_field.value or ""
+        tags = [t for t in ((tags_field.value or "").split(","))]
         name_error.visible = proxy_error.visible = geo_error.visible = False
+        meta_error.visible = False
 
         valid_name, name_err = validate_profile_name(name)
         if not valid_name:
@@ -155,7 +181,25 @@ def open_profile_dialog(
                 page.update()
                 return
 
-        error = on_save(name, proxy, os_type, timezone, locale, engine)
+        valid_notes, _notes_err = validate_notes(notes)
+        if not valid_notes:
+            meta_error.value = get_string("validation_notes_too_long")
+            meta_error.visible = True
+            page.update()
+            return
+        valid_tags, _tags_err = validate_tags(tags)
+        if not valid_tags:
+            # validate_tags normalises first: too many after dedupe, else a
+            # single tag over the length limit.
+            if len(normalize_tags(tags)) > 10:
+                meta_error.value = get_string("validation_too_many_tags")
+            else:
+                meta_error.value = get_string("validation_tag_too_long")
+            meta_error.visible = True
+            page.update()
+            return
+
+        error = on_save(name, proxy, os_type, timezone, locale, engine, notes, tags)
         if error:
             name_error.value = error
             name_error.visible = True
@@ -172,10 +216,10 @@ def open_profile_dialog(
     dlg = ft.AlertDialog(
         modal=True,
         bgcolor=COLORS["card_bg"],
-        shape=ft.RoundedRectangleBorder(radius=12),
-        title_padding=ft.Padding.only(left=24, right=24, top=22, bottom=0),
-        content_padding=ft.Padding.only(left=24, right=24, top=4, bottom=8),
-        actions_padding=ft.Padding.only(left=24, right=24, top=8, bottom=20),
+        shape=DIALOG_SHAPE,
+        title_padding=DIALOG_TITLE_PADDING,
+        content_padding=DIALOG_CONTENT_PADDING,
+        actions_padding=DIALOG_ACTIONS_PADDING,
         title=ft.Column(
             spacing=4,
             tight=True,
@@ -233,6 +277,13 @@ def open_profile_dialog(
                     ft.Text(get_string("geo_follow_hint"), size=12, color=COLORS["text_dim"]),
                     geo_error,
                     geo_result,
+                    _field(get_string("profile_notes"), notes_field),
+                    _field(
+                        get_string("profile_tags"),
+                        tags_field,
+                        get_string("profile_tags_hint"),
+                    ),
+                    meta_error,
                 ],
             ),
         ),

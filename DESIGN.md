@@ -1,31 +1,48 @@
 ---
-name: FoxProfile
+name: MultiFox
 description: Self-hosted anti-detect profile manager; every profile reads as a passport data page with an entry stamp for its state.
 colors:
-  paper: "#F3F4EF"
-  paper-raised: "#FBFBF8"
-  paper-sunk: "#E9ECE4"
-  rule: "#D5DACF"
-  rule-strong: "#BCC3B6"
-  ink: "#1E2422"
-  ink-2: "#48514C"
-  ink-3: "#66706A"
-  cover: "#17332E"
-  cover-deep: "#102622"
-  cover-line: "#21433C"
-  cover-ink: "#E8EFEA"
-  cover-muted: "#A3BAB0"
-  act: "#C2510F"
-  act-hover: "#A84408"
-  live: "#5B3FA8"
-  live-tint: "#EFECF6"
-  ok: "#1F7A50"
-  err: "#B42330"
-  err-hover: "#951C27"
-  err-tint: "#F7E7E8"
-  warn: "#8A5A00"
-  warn-tint: "#F6EEDB"
-  row-selected: "#E4EBE2"
+  # Dark theme (2026-11-09 premium redesign, per SHAKEEL: dark theme is
+  # the default). Surfaces step down in lightness: page < raised card <
+  # elevated popover < sunk well. One accent (fox orange, brightened so
+  # it reads on dark) is used only on things you can press.
+  paper: "#0D1117"
+  paper-raised: "#151B23"
+  paper-sunk: "#0A0E13"
+  surface-hover: "#1C242F"
+  surface-elevated: "#1E2733"
+  rule: "#26303D"
+  rule-strong: "#3B4757"
+  ink: "#E8EDF3"
+  ink-2: "#A6B0BF"
+  ink-3: "#7B8694"
+  # Stop-button fill. NOT the ink text token: in the dark theme ink is the
+  # pale #E8EDF3, so white text on it is ~1.1:1 and invisible. The Stop
+  # button uses this dark fill with white text instead (desktop
+  # ink_button, panel .btn-ink).
+  ink-button: "#2B3442"
+  ink-button-hover: "#39465A"
+  cover: "#0A0E12"
+  cover-deep: "#06090C"
+  cover-line: "#232D3A"
+  cover-ink: "#E8EDF3"
+  cover-muted: "#8B96A5"
+  act: "#ED5F14"
+  act-hover: "#C94E0C"
+  act-soft: "#33200F"
+  act-text: "#FF8A4C"
+  live: "#A78BFA"
+  live-tint: "#241D3D"
+  ok: "#34D399"
+  ok-tint: "#0F2A1E"
+  err: "#F87171"
+  err-hover: "#DC2626"
+  err-tint: "#33161A"
+  warn: "#FBBF24"
+  warn-tint: "#2A2110"
+  warn-text: "#FCD34D"
+  row-selected: "#1B2531"
+  chrome: "#5EC99A"
 typography:
   headline:
     fontFamily: "Be Vietnam Pro, system-ui, -apple-system, Segoe UI, sans-serif"
@@ -101,13 +118,13 @@ components:
   button-act-hover:
     backgroundColor: "{colors.act-hover}"
   button-ink:
-    backgroundColor: "{colors.ink}"
+    backgroundColor: "{colors.ink-button}"
     textColor: "#FFFFFF"
     rounded: "{rounded.control}"
     padding: "0 16px"
     height: "38px"
   button-ink-hover:
-    backgroundColor: "#000000"
+    backgroundColor: "{colors.ink-button-hover}"
   button-line:
     backgroundColor: "{colors.paper-raised}"
     textColor: "{colors.ink}"
@@ -184,9 +201,21 @@ components:
     width: "500px"
 ---
 
-# Design System: FoxProfile
+# Design System: MultiFox
 
 ## Overview
+
+> **2026-11-09 — dark theme.** The premium redesign made the dark theme
+> the default (SHAKEEL's call: "premium professional redesign — big-firm
+> look, dark theme"). The light security-paper ground, the refusal of the
+> dark card dashboard, and the paper/ink colour values below are
+> superseded: surfaces are now dark (`#0D1117` page, `#151B23` cards,
+> `#0A0E13` wells), fox orange is brightened to `#ED5F14`, and the stamp
+> inks are brightened for dark surfaces. The structural rules survive
+> unchanged — one column grid, 58px rows, two-line cells, state by stamp
+> form as well as colour, orange only on pressable things, mono for
+> machine values. Token source of truth is `src/ui/theme/colors.py`
+> (desktop) mirrored by the `:root` tokens in `src/web/index.html`.
 
 **Creative North Star: "The Passport Data Page"**
 
@@ -225,7 +254,7 @@ The palette is paper and ink with a deep green cover. One warm action colour sit
 - **Raised Paper** (paper-raised): the profile sheet, inputs, line buttons and dialogs.
 - **Sunk Paper** (paper-sunk): the bulk bar, ghost and icon hover, inline code and the loading launch button.
 - **Hairline** (rule): row dividers and sheet and panel borders. **Strong Hairline** (rule-strong): input and line-button borders, tags, scrollbar thumb and disabled icon ink on desktop.
-- **Ink** (ink): primary text and the Stop button. **Ink 2** (ink-2): secondary text and icon buttons. **Ink 3** (ink-3): column headers, placeholders, minor second lines and the idle status.
+- **Ink** (ink): primary text. The Stop button is NOT an ink fill: in the dark theme ink is pale, so Stop uses the dark ink-button fill (`#2B3442`, hover `#39465A`) with white text. **Ink 2** (ink-2): secondary text and icon buttons. **Ink 3** (ink-3): column headers, placeholders, minor second lines and the idle status.
 - **Selected Sheet** (row-selected): background of a checked row.
 
 ### Named Rules
@@ -298,7 +327,7 @@ The guilloché is a repeating 160×44 tile of three interlaced sine-wave strokes
 Buttons are solid and quiet. The fill colour says what kind of action it is.
 - **Shape:** gently rounded (8px). Height is 38px by default. Row Launch/Stop is 36px (96px wide on web, 100px on desktop). Rail Create is 42px. Bulk and inline buttons are 32 to 34px.
 - **Act (orange):** white 600 label with an optional 16 to 18px stroke icon. It covers Launch, Create, Save and the bulk Launch. Hover deepens it to act-hover.
-- **Ink:** a filled ink button with hover to black. It is used for Stop only.
+- **Ink:** a filled dark ink-button (`#2B3442`, hover `#39465A`) with a white label. It is used for Stop only. (It must not use the `ink` text token as its fill: in the dark theme `ink` is pale `#E8EDF3`, so white text on it is unreadable.)
 - **Line:** raised paper with a 1px strong-hairline border and a 500 label. It covers Cancel, Close, Import/Export and the bulk Stop and Delete. Hover darkens the border to ink-2. On the cover, line buttons are transparent with a cover-line border.
 - **Danger:** a filled err button. It appears only as the confirm in a destructive dialog.
 - **Ghost / Icon:** a transparent button in ink-2. Hover fills it with sunk paper. Icon buttons are 34px on web and 40px on desktop. The delete icon hovers to err-tint with err ink.
@@ -320,7 +349,7 @@ Buttons are solid and quiet. The fill colour says what kind of action it is.
 - **Desktop difference:** Flet dropdowns cannot go below 48px, so desktop text fields keep Material's 48px height to stay aligned with them. Desktop labels sit above the fields as separate text rather than floating.
 
 ### Navigation (the cover rail)
-- From top to bottom: brand (fox mark, `FoxProfile` at 18px/700, subtitle in cover-muted), a full-width orange Create button, the filter list (`Tất cả`, `Đang chạy`, `Có proxy`, `Không proxy`, `Engine Chrome`), MCP and API links, and the language segment (`Tiếng Việt` / `English`).
+- From top to bottom: brand (fox mark, `MultiFox` at 18px/700, subtitle in cover-muted), a full-width orange Create button, the filter list (`Tất cả`, `Đang chạy`, `Có proxy`, `Không proxy`, `Engine Chrome`), MCP and API links, and the language segment (`Tiếng Việt` / `English`).
 - Filter items are 36px tall with 7px corners, in cover-ink at 500. Hover fills them with cover-deep. The active item is a cover-ink pill with cover-coloured 600 text. Counts are right-aligned in mono.
 - On desktop, the rail also holds a collapsible activity log (`Nhật ký hoạt động`) on cover-deep.
 

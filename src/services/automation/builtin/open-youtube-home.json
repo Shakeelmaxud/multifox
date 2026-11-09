@@ -1,0 +1,1 @@
+{"description":"Open the YouTube home feed, scroll through it, and capture a screenshot.","name":"open-youtube-home","steps":[{"type":"navigate","url":"https://www.youtube.com"},{"seconds":3,"type":"wait"},{"pixels":800,"type":"scroll"},{"seconds":2,"type":"wait"},{"pixels":800,"type":"scroll"},{"type":"screenshot"}]}

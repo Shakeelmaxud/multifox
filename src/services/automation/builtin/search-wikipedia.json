@@ -1,0 +1,1 @@
+{"description":"Search Wikipedia for a phrase and capture the results page.","name":"search-wikipedia","steps":[{"type":"navigate","url":"https://www.wikipedia.org"},{"selector":"input[name=\"search\"]","type":"wait_for"},{"selector":"input[name=\"search\"]","submit":true,"text":"MultiFox","type":"type"},{"seconds":3,"type":"wait"},{"type":"screenshot"}]}

@@ -2,6 +2,12 @@ import flet as ft
 
 from ...core.strings import get_string
 from ..theme.colors import COLORS
+from ..theme.styles import (
+    DIALOG_ACTIONS_PADDING,
+    DIALOG_CONTENT_PADDING,
+    DIALOG_SHAPE,
+    DIALOG_TITLE_PADDING,
+)
 
 
 def open_log_dialog(page: ft.Page, log_lines: list[str]) -> None:
@@ -9,6 +15,11 @@ def open_log_dialog(page: ft.Page, log_lines: list[str]) -> None:
 
     dlg = ft.AlertDialog(
         modal=True,
+        bgcolor=COLORS["card_bg"],
+        shape=DIALOG_SHAPE,
+        title_padding=DIALOG_TITLE_PADDING,
+        content_padding=DIALOG_CONTENT_PADDING,
+        actions_padding=DIALOG_ACTIONS_PADDING,
         title=ft.Text(get_string("activity_log"), size=22, weight=ft.FontWeight.BOLD),
         content=ft.Container(
             width=800,

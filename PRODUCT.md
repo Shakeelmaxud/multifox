@@ -12,11 +12,11 @@ Two surfaces share one product: a desktop app built with Flet (Python, Flutter r
 
 - **MMO and ads operators** running tens to hundreds of Facebook, TikTok, Google and Shopee accounts. They open, stop and switch profiles all day, work in bulk, and care about which proxy and device each account presents.
 - **Agencies managing client accounts**: several people and clients share one installation; the list must stay orderly and trustworthy.
-- **Developers and automation users** who drive FoxProfile through the REST API and MCP, often on a VPS; for them the UI is where they check state and step in by hand (log in, solve a captcha through the remote screen view).
+- **Developers and automation users** who drive MultiFox through the REST API and MCP, often on a VPS; for them the UI is where they check state and step in by hand (log in, solve a captcha through the remote screen view).
 
 ## Product Purpose
 
-FoxProfile is a free, open-source, self-hosted manager for anti-detect browser profiles. Each profile is a persistent identity: its own device fingerprint, cookies, proxy, timezone and locale. It replaces paid tools such as GoLogin, GPM and MoreLogin. Success means a user can create, launch, check and move many accounts quickly without an account leaking its real device, IP or a mismatched geo.
+MultiFox is a free, open-source, self-hosted manager for anti-detect browser profiles. Each profile is a persistent identity: its own device fingerprint, cookies, proxy, timezone and locale. It replaces paid tools such as GoLogin, GPM and MoreLogin. Success means a user can create, launch, check and move many accounts quickly without an account leaking its real device, IP or a mismatched geo.
 
 ## Positioning
 
@@ -38,7 +38,7 @@ Open source (MIT), runs on the user's own machine or VPS, no account and no per-
 
 ## Brand Commitments
 
-- Name: **FoxProfile**. Keep it.
+- Name: **MultiFox**. Keep it.
 - Logo: the fox icon in `src/assets/icon.png` (and `icon.ico`). Keep it.
 - Language: Vietnamese is the default UI language, with English available.
 - Terminology: keep industry terms in English inside Vietnamese copy (profile, proxy, cookie, fingerprint, engine, timezone, locale, headless, API, MCP...) because users read them more easily than translations.

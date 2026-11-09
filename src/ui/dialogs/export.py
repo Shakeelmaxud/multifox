@@ -5,7 +5,13 @@ import flet as ft
 from ...core.strings import get_string
 from ...models.profile import Profile
 from ..theme.colors import COLORS
-from ..theme.styles import ACCENT_STYLE
+from ..theme.styles import (
+    ACCENT_STYLE,
+    DIALOG_ACTIONS_PADDING,
+    DIALOG_CONTENT_PADDING,
+    DIALOG_SHAPE,
+    DIALOG_TITLE_PADDING,
+)
 
 
 def open_export_dialog(
@@ -67,6 +73,10 @@ def open_export_dialog(
     dlg = ft.AlertDialog(
         modal=True,
         bgcolor=COLORS["card_bg"],
+        shape=DIALOG_SHAPE,
+        title_padding=DIALOG_TITLE_PADDING,
+        content_padding=DIALOG_CONTENT_PADDING,
+        actions_padding=DIALOG_ACTIONS_PADDING,
         title=ft.Text(get_string("export_profiles"), size=20, weight=ft.FontWeight.BOLD),
         content=ft.Container(
             width=350,

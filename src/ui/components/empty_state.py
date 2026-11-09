@@ -17,6 +17,16 @@ def build_empty_state(on_create: Callable) -> ft.Container:
             spacing=6,
             tight=True,
             controls=[
+                ft.Container(
+                    width=72,
+                    height=72,
+                    border_radius=16,
+                    bgcolor=COLORS["surface_elevated"],
+                    border=ft.Border.all(1, COLORS["card_border"]),
+                    alignment=ft.Alignment(0, 0),
+                    content=ft.Image(src="logo.png", width=52, height=52),
+                ),
+                ft.Container(height=6),
                 ft.Text(
                     get_string("no_profiles_yet"),
                     size=18,

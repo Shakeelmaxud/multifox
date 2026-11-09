@@ -1,0 +1,1 @@
+{"description":"Search Google for a phrase and capture the results page.","name":"search-google","steps":[{"type":"navigate","url":"https://www.google.com"},{"selector":"textarea[name=\"q\"]","type":"wait_for"},{"selector":"textarea[name=\"q\"]","submit":true,"text":"MultiFox browser automation","type":"type"},{"seconds":3,"type":"wait"},{"type":"screenshot"}]}

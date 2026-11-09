@@ -1,0 +1,1 @@
+{"description":"Open facebook.com and capture the login page.","name":"visit-facebook-login","steps":[{"type":"navigate","url":"https://www.facebook.com"},{"seconds":3,"type":"wait"},{"type":"screenshot"}]}

@@ -1,16 +1,15 @@
 <div align="center">
-  <img src="src/assets/icon.png" width="112" alt="FoxProfile logo" />
-  <h1>FoxProfile</h1>
+  <img src="src/assets/icon.png" width="112" alt="MultiFox logo" />
+  <h1>MultiFox</h1>
   <p><strong>Quản lý nhiều profile trình duyệt chống phát hiện, miễn phí và mã nguồn mở</strong></p>
   <p>Mỗi profile có fingerprint thiết bị, cookie và proxy riêng · Hai engine: Camoufox (Firefox) và Chrome · Giao diện tiếng Anh và tiếng Việt · REST API và MCP cho tự động hóa</p>
 
   <p>
-    <a href="https://github.com/chienbm98/foxprofile/actions/workflows/ci.yml"><img src="https://github.com/chienbm98/foxprofile/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-    <a href="https://github.com/chienbm98/foxprofile/releases/latest"><img src="https://img.shields.io/github/v/release/chienbm98/foxprofile" alt="Release" /></a>
+    <a href="https://github.com/Shakeelmaxud/multifox/actions/workflows/ci.yml"><img src="https://github.com/Shakeelmaxud/multifox/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+    <a href="https://github.com/Shakeelmaxud/multifox/releases/latest"><img src="https://img.shields.io/github/v/release/Shakeelmaxud/multifox" alt="Release" /></a>
     <img src="https://img.shields.io/badge/python-3.10%2B-blue" alt="Python 3.10+" />
     <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey" alt="Windows | macOS | Linux" />
-    <a href="LICENSE"><img src="https://img.shields.io/github/license/chienbm98/foxprofile" alt="MIT License" /></a>
-    <a href="https://buymeacoffee.com/chienbm98"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy me a coffee" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/github/license/Shakeelmaxud/multifox" alt="MIT License" /></a>
   </p>
 
   <p><a href="README.md">English</a> · Tiếng Việt</p>
@@ -23,15 +22,14 @@
   </p>
 </div>
 
-![FoxProfile](docs/images/main.png)
+![MultiFox](docs/images/main.png)
 
-FoxProfile quản lý các profile trình duyệt chống phát hiện: mỗi profile là một danh tính riêng với fingerprint thiết bị, cookie, proxy, timezone và locale của nó. Trình duyệt mặc định là [Camoufox](https://github.com/daijro/camoufox), một bản Firefox được chỉnh sửa ở tầng mã nguồn để giả lập fingerprint; ngoài ra có engine Chrome dựa trên [fingerprint-chromium](https://github.com/adryfish/fingerprint-chromium). FoxProfile là lựa chọn tự host, chạy trên máy bạn hoặc VPS, thay cho các antidetect browser trả phí như GoLogin, GPM hay MoreLogin.
+MultiFox quản lý các profile trình duyệt chống phát hiện: mỗi profile là một danh tính riêng với fingerprint thiết bị, cookie, proxy, timezone và locale của nó. Trình duyệt mặc định là [Camoufox](https://github.com/daijro/camoufox), một bản Firefox được chỉnh sửa ở tầng mã nguồn để giả lập fingerprint; ngoài ra có engine Chrome dựa trên [fingerprint-chromium](https://github.com/adryfish/fingerprint-chromium). MultiFox là lựa chọn tự host, chạy trên máy bạn hoặc VPS, thay cho các antidetect browser trả phí như GoLogin, GPM hay MoreLogin.
 
 ## Ủng hộ
 
-FoxProfile miễn phí, mã nguồn mở, được làm vào thời gian rảnh và sẽ luôn như vậy. Nếu nó tiết kiệm cho bạn thời gian hay chi phí, bạn có thể mời mình một ly cà phê; cà phê sẽ thành bug fix, cập nhật theo bản mới của Camoufox và Chrome, và trả lời issue nhanh hơn.
+MultiFox miễn phí và mã nguồn mở. Nếu nó tiết kiệm cho bạn thời gian hay chi phí, hãy star repo và báo lỗi qua [issues](https://github.com/Shakeelmaxud/multifox/issues) — đó là cách giúp dự án nhiều nhất.
 
-<a href="https://buymeacoffee.com/chienbm98"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-%E2%98%95-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy me a coffee" /></a>
 
 ## Mục lục
 
@@ -45,6 +43,8 @@ FoxProfile miễn phí, mã nguồn mở, được làm vào thời gian rảnh 
 - [Engine Chrome](#engine-chrome)
 - [Cookie và fingerprint](#cookie-và-fingerprint)
 - [Cấu hình](#cấu-hình)
+- [Giấy phép (Pro)](#giấy-phép-pro)
+- [Tự động cập nhật](#tự-động-cập-nhật)
 - [REST API](#rest-api)
 - [Phát triển](#phát-triển)
 - [Đóng góp](#đóng-góp)
@@ -62,7 +62,17 @@ FoxProfile miễn phí, mã nguồn mở, được làm vào thời gian rảnh 
 - **Xuất/nhập cookie** dạng JSON Cookie-Editor / EditThisCookie (GoLogin, GPM, Multilogin, extension Cookie-Editor) và `cookies.txt` Netscape (yt-dlp, curl, wget).
 - **Xuất/nhập cả profile** ra file ZIP để chuyển sang máy khác, có hoặc không kèm dữ liệu trình duyệt. Fingerprint luôn đi kèm.
 - **Bảng profile dễ quét**: mỗi dòng cho thấy engine, thiết bị đang giả lập, proxy (đã ẩn mật khẩu), timezone/locale và trạng thái. Trạng thái phân biệt bằng cả hình lẫn màu: dấu tím viền kép kèm giờ mở là đang chạy, viền xám là đang mở, dấu đỏ gạch ngang là mở lỗi.
-- **Lọc và tìm kiếm**: lọc theo đang chạy, có/không proxy, engine Chrome (kèm số đếm); tìm theo tên hoặc proxy.
+- **Lọc và tìm kiếm**: lọc theo đang chạy, có/không proxy, engine Chrome (kèm số đếm); tìm theo tên, ghi chú, thẻ hoặc proxy.
+- **Ghi chú và thẻ**: mỗi profile có ghi chú tự do (tối đa 2000 ký tự) và tối đa 10 thẻ; thẻ hiện trên dòng, bấm vào một thẻ để lọc, tìm kiếm khớp cả tên, ghi chú và thẻ. Ghi chú và thẻ cũng đặt được qua API và MCP (`create_profile` / `update_profile`).
+- **Kiểm tra rò rỉ**: với profile đang chạy, mở trang kiểm tra rò rỉ (Pixelscan, IPHey) trong trình duyệt của nó và hiển thị đúng những gì trang báo — các tín hiệu, nội dung trang và ảnh chụp màn hình. Kết quả trang không đọc được hiển thị là "Không đọc được", không đoán mò.
+- **Khởi động (warm-up)**: cho profile đang chạy ghé thăm một loạt trang web để tạo lịch sử duyệt trước khi dùng thật; tiến độ hiện trang đang mở và số trang đã xong.
+- **Đồng bộ hoá**: nhân bản thao tác của bạn từ một profile đang chạy (profile nguồn) sang các profile đang chạy khác — click và gõ trong màn hình xem từ xa của web panel được chuyển tiếp trực tiếp; dừng profile nguồn thì phiên đồng bộ cũng dừng.
+- **Tự động hóa (RPA)**: mẫu không cần code gồm các bước trên trang (mở trang, chờ, click, gõ, bấm phím, cuộn, chụp màn hình, chạy JavaScript). Bốn mẫu có sẵn đi kèm app; tự tạo mẫu trong app desktop hoặc web panel và xem nhật ký sau mỗi lần chạy.
+- **Tiện ích mở rộng**: cài tệp `.crx` (Chrome) hoặc `.xpi` (Firefox) cho từng profile, bật/tắt hoặc gỡ. Hộp thoại cảnh báo trước khi tải lên rằng tiện ích có thể đọc mọi thứ profile làm; thay đổi áp dụng ở lần khởi động tiếp theo.
+- **Tiện ích cài sẵn**: 25 tiện ích đã kiểm duyệt (uBlock Origin, Bitwarden, SingleFile và nhiều hơn) liệt kê trong hộp thoại tiện ích, mỗi tiện ích có nút bật/tắt riêng — mặc định tắt, bạn tự bật khi cần. Tiện ích đi kèm cài từ đĩa, tiện ích khác tải từ cửa hàng chính thức, một số chỉ có liên kết cửa hàng.
+- **An toàn khi proxy chết**: nếu proxy của profile chết, không kết nối được, hết thời gian chờ hoặc từ chối thông tin đăng nhập, profile sẽ không được mở — lần mở thất bại kèm đúng lý do thay vì mở trình duyệt hỏng.
+- **Giấy phép (Pro)**: gói miễn phí cho tối đa 5 profile; mã giấy phép mở không giới hạn profile — xem [Giấy phép (Pro)](#giấy-phép-pro).
+- **Tự động cập nhật**: khi mở app, app kiểm tra ngầm xem có bản phát hành mới không và hiển thị thông báo "Có bản cập nhật"; trình cài đặt tải ngầm và cài khi khởi động lại. Bản cập nhật được ký (Ed25519 + SHA-256) và xác minh trước khi cài đặt — xem [Tự động cập nhật](#tự-động-cập-nhật).
 - **Thao tác hàng loạt**: chọn nhiều profile để mở, dừng hoặc xóa cùng lúc.
 - **MCP server**: Claude, Cursor... tự mở profile, lướt web, click, gõ, chụp màn hình.
 - **Chế độ server + web panel**: chạy trên VPS, quản lý và xem màn hình từ xa qua trình duyệt, có token bảo vệ.
@@ -78,8 +88,8 @@ FoxProfile miễn phí, mã nguồn mở, được làm vào thời gian rảnh 
 ## Bắt đầu nhanh
 
 ```bash
-git clone https://github.com/chienbm98/foxprofile.git
-cd foxprofile
+git clone https://github.com/Shakeelmaxud/multifox.git
+cd multifox
 
 python -m venv .venv
 .venv\Scripts\activate          # Windows
@@ -97,7 +107,7 @@ Chạy ứng dụng:
 python -m src.main
 ```
 
-Trên Windows có thể bấm đúp `run_foxprofile.bat`. Ứng dụng mở cửa sổ quản lý và đồng thời chạy API tại `http://127.0.0.1:8000`; tài liệu API ở `http://127.0.0.1:8000/docs`. Đặt `FOXPROFILE_LANG=vi` để dùng giao diện tiếng Việt.
+Trên Windows có thể bấm đúp `run_multifox.bat`. Ứng dụng mở cửa sổ quản lý và đồng thời chạy API tại `http://127.0.0.1:8000`; tài liệu API ở `http://127.0.0.1:8000/docs`. Đặt `MULTIFOX_LANG=vi` để dùng giao diện tiếng Việt.
 
 ## Timezone, locale và Kiểm tra IP
 
@@ -126,40 +136,40 @@ Mở `http://<địa-chỉ>:8000/` để vào **web panel**: cùng bảng profil
 | --- | --- |
 | ![Web panel](docs/images/panel.png) | ![Xem màn hình từ xa](docs/images/panel-viewer.png) |
 
-**Bảo mật:** khi nghe ngoài `127.0.0.1`, server **từ chối khởi động** nếu chưa đặt `FOXPROFILE_API_TOKEN` (tối thiểu 24 ký tự). Web panel, REST API và MCP đều dùng chung token này.
+**Bảo mật:** khi nghe ngoài `127.0.0.1`, server **từ chối khởi động** nếu chưa đặt `MULTIFOX_API_TOKEN` (tối thiểu 24 ký tự). Web panel, REST API và MCP đều dùng chung token này.
 
 ```bash
 # Tạo token ngẫu nhiên
 python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-Khi đưa lên VPS, nên đặt server sau reverse proxy có HTTPS (Caddy, Nginx) để token không bị gửi đi dưới dạng chữ thường. Trên Linux không có màn hình, đặt `FOXPROFILE_HEADLESS=virtual` (cần cài `xvfb`) để trình duyệt chạy trên màn hình ảo, khó bị phát hiện hơn chế độ headless thường.
+Khi đưa lên VPS, nên đặt server sau reverse proxy có HTTPS (Caddy, Nginx) để token không bị gửi đi dưới dạng chữ thường. Trên Linux không có màn hình, đặt `MULTIFOX_HEADLESS=virtual` (cần cài `xvfb`) để trình duyệt chạy trên màn hình ảo, khó bị phát hiện hơn chế độ headless thường.
 
 Hướng dẫn triển khai đầy đủ (Ubuntu, systemd, nginx, HTTPS): [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## MCP: cho AI điều khiển trình duyệt
 
-FoxProfile có sẵn MCP server, để Claude Code, Claude Desktop, Cursor, VS Code... tự quản lý profile và thao tác trên trang: mở URL, đọc trang, click, gõ, chụp màn hình.
+MultiFox có sẵn MCP server, để Claude Code, Claude Desktop, Cursor, VS Code... tự quản lý profile và thao tác trên trang: mở URL, đọc trang, click, gõ, chụp màn hình.
 
 **Cách nhanh nhất:** bấm **Kết nối AI (MCP)** ở thanh bên trái của app desktop hoặc web panel. Hộp thoại sinh sẵn cấu hình cho từng ứng dụng AI, đúng địa chỉ và token của bạn, chỉ cần bấm Sao chép rồi dán.
 
 ![Kết nối AI (MCP)](docs/images/mcp-guide.png)
 
-MCP được phục vụ qua HTTP tại `/mcp`, ngay trên cổng của FoxProfile, nên dùng được cả khi FoxProfile chạy trên VPS:
+MCP được phục vụ qua HTTP tại `/mcp`, ngay trên cổng của MultiFox, nên dùng được cả khi MultiFox chạy trên VPS:
 
 ```bash
 # Claude Code
-claude mcp add --transport http foxprofile http://127.0.0.1:8000/mcp
+claude mcp add --transport http multifox http://127.0.0.1:8000/mcp
 # Server có token:
-claude mcp add --transport http foxprofile https://vps.cua-ban.com/mcp --header "Authorization: Bearer <token>"
+claude mcp add --transport http multifox https://vps.cua-ban.com/mcp --header "Authorization: Bearer <token>"
 ```
 
 ```jsonc
 // Cursor: ~/.cursor/mcp.json
-{ "mcpServers": { "foxprofile": { "url": "http://127.0.0.1:8000/mcp" } } }
+{ "mcpServers": { "multifox": { "url": "http://127.0.0.1:8000/mcp" } } }
 ```
 
-Claude Desktop chỉ chạy được server MCP cục bộ: dùng `foxprofile_mcp.py` (cùng máy) hoặc cầu nối `npx mcp-remote` (máy khác). Hộp thoại "Kết nối AI" sinh sẵn cả hai.
+Claude Desktop chỉ chạy được server MCP cục bộ: dùng `multifox_mcp.py` (cùng máy) hoặc cầu nối `npx mcp-remote` (máy khác). Hộp thoại "Kết nối AI" sinh sẵn cả hai.
 
 Sau đó chỉ cần nhắn AI, ví dụ: *"Mở profile tiktok-us-02, vào tiktok.com và chụp màn hình cho tôi"*.
 
@@ -176,21 +186,21 @@ MCP **không** có tool xóa profile, để AI không thể vô tình xóa cooki
 
 Ngoài Camoufox (Firefox), profile có thể chạy trên engine **Chrome**: một bản Chromium đã vá fingerprint ở tầng C++ ([fingerprint-chromium](https://github.com/adryfish/fingerprint-chromium), giấy phép BSD-3). Chọn ở ô **Engine** khi tạo profile; không đổi được sau khi tạo. Bản trình duyệt (~140-190 MB tuỳ hệ điều hành, tải từ GitHub của fingerprint-chromium và kiểm tra SHA-256) được tự tải ở nền ngay khi tạo profile Chrome đầu tiên, hoặc lúc mở profile nếu chưa có; tiến độ hiện trong log. Muốn tải trước bằng tay: `python -m chrome_engine fetch`.
 
-Nên chọn đúng hệ điều hành của máy đang chạy FoxProfile: persona khác hệ điều hành sẽ lộ font của máy, và persona Linux trên Windows/macOS bị từ chối vì WebGL lộ GPU thật. Hỗ trợ Windows x64, macOS Apple Silicon và Linux x64 (hiện ít kiểm thử trên máy thật hơn). Chi tiết và kết quả kiểm thử: [chrome_engine/README.md](chrome_engine/README.md).
+Nên chọn đúng hệ điều hành của máy đang chạy MultiFox: persona khác hệ điều hành sẽ lộ font của máy, và persona Linux trên Windows/macOS bị từ chối vì WebGL lộ GPU thật. Hỗ trợ Windows x64, macOS Apple Silicon và Linux x64 (hiện ít kiểm thử trên máy thật hơn). Chi tiết và kết quả kiểm thử: [chrome_engine/README.md](chrome_engine/README.md).
 
 Giới hạn đã biết:
 
 - **Font lấy từ máy.** Persona khác hệ điều hành sẽ hiện font của máy, vì vậy persona nên dùng đúng hệ điều hành của máy. Trên máy macOS, persona Windows còn có scrollbar overlay 0px.
 - **Cửa sổ hiện trên màn hình báo kích thước màn hình thật.** fingerprint-chromium 148 bỏ qua các switch giả kích thước màn hình, nên các profile trên cùng một máy có chung kích thước màn hình; trình duyệt chạy ẩn (headless) báo 1920x1080.
 - **Không có Widevine.** Bản build dựa trên ungoogled-chromium nên video có DRM (các dịch vụ streaming) không phát được, và trang web kiểm tra được điều này.
-- **Chậm hơn Chrome hiện hành vài phiên bản.** FoxProfile ghim fingerprint-chromium 148 vì bản 150 bị crash khi trang vẽ emoji lên canvas.
+- **Chậm hơn Chrome hiện hành vài phiên bản.** MultiFox ghim fingerprint-chromium 148 vì bản 150 bị crash khi trang vẽ emoji lên canvas.
 - **WebRTC khi có proxy không gửi UDP**, giống chính sách của extension WebRTC Leak Prevent: không lộ địa chỉ nào, nhưng cuộc gọi WebRTC chỉ chạy được qua TURN server dùng TCP.
 
 ## Cookie và fingerprint
 
 ![Cookie & fingerprint](docs/images/cookies.png)
 
-Bấm nút cookie trên dòng profile để mở hộp thoại **Cookie & fingerprint**. **Trình duyệt của profile phải đang tắt**, vì FoxProfile mở profile ở chế độ headless để đọc và ghi cookie.
+Bấm nút cookie trên dòng profile để mở hộp thoại **Cookie & fingerprint**. **Trình duyệt của profile phải đang tắt**, vì MultiFox mở profile ở chế độ headless để đọc và ghi cookie.
 
 - Cookie phiên (session) khi nhập vào sẽ được đặt hạn 1 năm. Nếu không, trình duyệt sẽ xóa chúng ngay khi đóng.
 - "Tạo fingerprint mới" xóa fingerprint đã lưu; lần mở sau profile sẽ là một thiết bị khác. Đổi hệ điều hành của profile cũng tự sinh fingerprint mới.
@@ -201,18 +211,18 @@ Mọi cấu hình đều không bắt buộc. Muốn đổi thì sao chép `.env
 
 | Biến | Mặc định | Ý nghĩa |
 | --- | --- | --- |
-| `FOXPROFILE_LANG` | `en` | Ngôn ngữ giao diện: `en` hoặc `vi` |
-| `FOXPROFILE_PROFILES_FILE` | `profiles.json` | File lưu danh sách profile |
-| `FOXPROFILE_DATA_DIR` | `camoufox_data` | Thư mục dữ liệu, mỗi profile một thư mục con |
-| `FOXPROFILE_LOG_DIR` | `logs` | Thư mục log |
-| `FOXPROFILE_LOG_LEVEL` | `INFO` | Mức log |
-| `FOXPROFILE_PROXY_TIMEOUT` | `10` | Thời gian chờ khi kiểm tra proxy (giây) |
-| `FOXPROFILE_LAUNCH_TIMEOUT` | `90` | Thời gian API chờ trình duyệt mở xong (giây) |
-| `FOXPROFILE_HEADLESS` | `false` (`true` ở chế độ server) | Chạy trình duyệt ẩn: `true`, `false` hoặc `virtual` (Linux + Xvfb) |
-| `FOXPROFILE_RESTORE_TABS` | `true` | Mở lại các tab của lần chạy trước |
-| `FOXPROFILE_API_TOKEN` | *(trống)* | Token cho API, web panel và MCP. Bắt buộc khi API nghe ngoài `127.0.0.1` |
-| `FOXPROFILE_API_HOST` | `127.0.0.1` | Địa chỉ API |
-| `FOXPROFILE_API_PORT` | `8000` | Cổng API |
+| `MULTIFOX_LANG` | `en` | Ngôn ngữ giao diện: `en` hoặc `vi` |
+| `MULTIFOX_PROFILES_FILE` | `profiles.json` | File lưu danh sách profile |
+| `MULTIFOX_DATA_DIR` | `camoufox_data` | Thư mục dữ liệu, mỗi profile một thư mục con |
+| `MULTIFOX_LOG_DIR` | `logs` | Thư mục log |
+| `MULTIFOX_LOG_LEVEL` | `INFO` | Mức log |
+| `MULTIFOX_PROXY_TIMEOUT` | `10` | Thời gian chờ khi kiểm tra proxy (giây) |
+| `MULTIFOX_LAUNCH_TIMEOUT` | `90` | Thời gian API chờ trình duyệt mở xong (giây) |
+| `MULTIFOX_HEADLESS` | `false` (`true` ở chế độ server) | Chạy trình duyệt ẩn: `true`, `false` hoặc `virtual` (Linux + Xvfb) |
+| `MULTIFOX_RESTORE_TABS` | `true` | Mở lại các tab của lần chạy trước |
+| `MULTIFOX_API_TOKEN` | *(trống)* | Token cho API, web panel và MCP. Bắt buộc khi API nghe ngoài `127.0.0.1` |
+| `MULTIFOX_API_HOST` | `127.0.0.1` | Địa chỉ API |
+| `MULTIFOX_API_PORT` | `8000` | Cổng API |
 
 ### Định dạng proxy
 
@@ -226,11 +236,77 @@ camoufox_data/<tên-profile>/                      dữ liệu trình duyệt: c
 camoufox_data/<tên-profile>/fingerprint.json      fingerprint thiết bị (engine Camoufox)
 camoufox_data/<tên-profile>/chrome_persona.json   fingerprint thiết bị (engine Chrome)
 camoufox_data/<tên-profile>/tabs.json             các tab sẽ được mở lại
-logs/foxprofile_YYYYMMDD.log                      log theo ngày
+logs/multifox_YYYYMMDD.log                      log theo ngày
 ```
 
 > [!WARNING]
 > `camoufox_data/` chứa cookie đăng nhập của mọi tài khoản. Không commit, không chia sẻ thư mục này.
+
+## Giấy phép (Pro)
+
+MultiFox miễn phí với tối đa **5 profile**. Không có tài khoản và không có màn hình đăng nhập: app mở thẳng vào gói miễn phí.
+
+Để mở không giới hạn profile, mua mã giấy phép rồi nhập vào app (nút **Giấy phép** ở thanh bên, hoặc hộp thoại hiện khi bạn tạo profile thứ 6). Mã được xác minh tại chỗ (chữ ký Ed25519) và kiểm tra với máy chủ giấy phép khi có cấu hình; bản thân mã chính là đăng nhập — không có tên người dùng hay mật khẩu.
+
+- **Trạng thái** hiển thị Miễn phí hoặc Đang hoạt động, ngày hết hạn, và số profile đã dùng trên giới hạn.
+- Mã có hiệu lực khoảng một năm; ngày hết hạn hiển thị sau khi kích hoạt.
+- Nếu không kết nối được máy chủ giấy phép, trạng thái đã xác minh gần nhất được giữ trong **7 ngày ân hạn**.
+- Mã đang dùng trên một máy khác sẽ khóa máy này về lại gói miễn phí.
+- Đổi mã hoặc hủy kích hoạt bất cứ lúc nào trong cùng hộp thoại Giấy phép.
+
+> Lưu ý: cho đến khi khóa công khai của bản phát hành được cài đặt, không mã nào xác minh được và app ở gói miễn phí.
+
+## Vault (mật khẩu chính)
+
+Khi chưa có vault, mật khẩu proxy nằm trong `profiles.json` dưới dạng văn bản thường. Đặt mật khẩu chính từ nút **Vault** ở thanh bên (ít nhất 8 ký tự) để MultiFox mã hoá chúng.
+
+- **Mã hoá.** Bí mật được mã hoá bằng **AES-256-GCM** với khóa suy ra từ mật khẩu chính bằng **argon2id** (time cost 3, bộ nhớ 64 MiB, parallelism 4). Chỉ bản mã và tham số KDF được ghi xuống đĩa (`vault.json` trong thư mục dữ liệu).
+- **Khoá khi khởi động.** Sau khi khởi động lại app, vault bị khoá cho đến khi bạn nhập mật khẩu chính. Khi đang khoá, các lần mở profile cần thông tin vault bị từ chối, và API trả **423** cho mọi thao tác profile/bí mật trừ các endpoint trạng thái/mở khoá vault.
+- **Chuyển đổi.** Tạo hoặc mở khoá vault sẽ chuyển mật khẩu proxy ra khỏi `profiles.json` vào vault; profile chỉ giữ lại `scheme://host:port`. Vault cũng giữ các bí mật khác mà app lưu (bí mật tiện ích/API).
+- **Cookie không nằm trong vault.** Cookie của trình duyệt không lưu trong vault — chúng ở trong thư mục profile của trình duyệt, nơi trình duyệt đã tự mã hoá kho cookie của mình.
+- **Không khôi phục được.** Mật khẩu chính không bao giờ được lưu. Quên mật khẩu chính thì các bí mật đã lưu không thể khôi phục — đặt lại vault yêu cầu phải mở khoá trước, nên cách duy nhất là xoá `vault.json` bằng tay và bắt đầu lại với vault trống (mất các bí mật đã lưu).
+
+## Tự động cập nhật
+
+Khi mở app, app kiểm tra ngầm (luồng daemon, không chặn giao diện) xem có bản phát hành mới không, và hiển thị thông báo **"Có bản cập nhật"** trong app desktop và web panel. Nút **Cập nhật** ở thanh bên hiển thị phiên bản hiện tại và nút **Kiểm tra cập nhật** thủ công.
+
+- **Chỉ cài bản đã ký.** Mọi bản cập nhật đều được xác minh bằng **chữ ký Ed25519 cộng mã băm SHA-256** của trình cài đặt trước khi cài đặt. Bản cập nhật không có chữ ký, sai chữ ký hoặc bị sửa đổi sẽ không bao giờ được cài. Cặp khóa cập nhật **tách riêng với cặp khóa giấy phép**.
+- **Nguồn.** GitHub Releases: trình cài đặt (`.exe`, do GitHub Actions build) và tệp manifest đã ký, `update-manifest.json`, đính kèm trong bản phát hành. App tải manifest từ URL tải mới nhất của bản phát hành (đổi bằng `MULTIFOX_UPDATE_MANIFEST_URL`).
+- **Định dạng manifest.** JSON có bốn trường — chữ ký bao phủ `version`, `sha256` và `url` theo chuẩn, theo thứ tự đó, dưới dạng bytes UTF-8 nối bằng `\n`:
+
+  ```json
+  {
+    "version": "2.5.0",
+    "url": "https://github.com/Shakeelmaxud/multifox/releases/download/v2.5.0/MultiFox-2.5.0-setup.exe",
+    "sha256": "<mã SHA-256 hex của tệp .exe>",
+    "signature": "<chữ ký Ed25519 base64 trên \"2.5.0\\n<sha256>\\n<url>\">"
+  }
+  ```
+
+  Thay đổi bất kỳ trường nào trong ba trường đã ký sẽ làm chữ ký mất hiệu lực.
+- **Cài khi khởi động lại.** Trình cài đặt đã xác minh được lưu tạm trong thư mục dữ liệu (`updates/`); khi người dùng xác nhận khởi động lại, app mở trình cài đặt rồi thoát để nó thay thế tệp. Ở chế độ dev/nguồn (chưa đóng gói), bước cài đặt là no-op rõ ràng — không bao giờ giả vờ đã cài đặt.
+- **Ngoại tuyến thì im lặng.** Nếu không kết nối được máy chủ cập nhật, app vẫn dùng phiên bản hiện tại, chỉ ghi log, và không hiện hộp thoại lỗi.
+- **Tách riêng với giấy phép.** Việc kiểm tra cập nhật không bao giờ chạm tới máy chủ giấy phép, và quy tắc giấy phép đổi phía máy chủ mà không cần cập nhật app.
+
+### Dành cho chủ sở hữu: ký một bản phát hành
+
+App nhúng khóa công khai cập nhật dưới dạng placeholder (`UPDATE_PUBLIC_KEY_B64` trong `src/services/update/keys.py` — 32 byte 0 cho đến khi thay thế). Tạo cặp khóa thật một lần, thay placeholder bằng khóa công khai, và ký manifest cho từng bản phát hành:
+
+```bash
+# 1. Tạo cặp khóa cập nhật (khóa riêng giữ với chủ sở hữu, không đưa vào repo)
+python scripts/sign_update.py init
+
+# 2. Ký manifest cho trình cài đặt đã build
+python scripts/sign_update.py sign --exe dist/MultiFox-2.5.0-setup.exe \
+  --version 2.5.0 \
+  --url https://github.com/Shakeelmaxud/multifox/releases/download/v2.5.0/MultiFox-2.5.0-setup.exe \
+  --out update-manifest.json
+
+# 3. Xác minh (cũng là việc app làm trước khi cài đặt)
+python scripts/sign_update.py verify --manifest update-manifest.json
+```
+
+Đính kèm cả tệp `.exe` và `update-manifest.json` vào GitHub Release. Trường `url` trong manifest phải đúng URL asset của bản phát hành mà app tải về.
 
 ## REST API
 
@@ -241,6 +317,25 @@ Tiền tố: `/api/v1`. Xem đầy đủ tại `/docs` khi ứng dụng đang ch
 | `GET` | `/health` | Kiểm tra API |
 | `GET` / `POST` | `/profiles` | Liệt kê / tạo profile |
 | `GET` / `PATCH` / `DELETE` | `/profiles/{name}` | Xem / sửa / xóa profile (không đổi được `engine`) |
+| `GET` / `POST` / `PATCH` / `DELETE` | `/profiles/{name}/extensions` · `/profiles/{name}/extensions/{id}` | Cài (tải lên file multipart) / liệt kê / bật-tắt / gỡ tiện ích mở rộng |
+| `GET` | `/profiles/preloaded` | Tiện ích cài sẵn (tự bật) có sẵn cho engine của profile |
+| `POST` | `/profiles/{name}/extensions/preloaded/{preloaded_id}` | Cài tiện ích cài sẵn (201; 404 id lạ; 502 tải thất bại; 400 chỉ có liên kết cửa hàng / sai engine) |
+| `GET` | `/update/status` | Phiên bản hiện tại, trạng thái cập nhật, phiên bản đã lưu tạm nếu có |
+| `POST` | `/update/check` | Kiểm tra bản phát hành mới ngay (xác minh chữ ký manifest) |
+| `POST` | `/update/download` | Tải + xác minh trình cài đặt vào vị trí lưu tạm |
+| `POST` | `/update/install` | Mở trình cài đặt rồi thoát (app đóng gói) hoặc báo no-op ở chế độ dev |
+| `POST` | `/update/check-async` | Bắt đầu kiểm tra ngầm (202) |
+| `GET` | `/licence/status` | Hạng giấy phép, ngày hết hạn, số profile đã dùng trên giới hạn |
+| `POST` | `/licence/activate` | Kích hoạt mã (`{"key": "MF1-..."}`) |
+| `POST` | `/licence/deactivate` | Gỡ mã, về lại gói miễn phí |
+| `POST` / `GET` | `/browser/{name}/warmup/start` · `/warmup/stop` · `/warmup/status` | Khởi động profile bằng cách ghé thăm các trang (202 khi đang chạy) |
+| `GET` / `POST` | `/browser/{name}/leaktest/sites` · `/leaktest` | Liệt kê trang kiểm tra rò rỉ / chạy một trang và xem kết quả |
+| `GET` / `POST` | `/sync` | Liệt kê / bắt đầu phiên đồng bộ |
+| `GET` / `DELETE` | `/sync/{id}` | Trạng thái phiên (số thao tác đã phát lại, lỗi theo từng đích) / dừng |
+| `POST` | `/sync/{id}/event` | Phát lại một thao tác nhập vào phiên |
+| `GET` / `POST` / `DELETE` | `/rpa/templates` · `/rpa/templates/{name}` | Liệt kê / tạo / xóa mẫu tự động hóa |
+| `POST` | `/rpa/templates/{name}/run` | Chạy mẫu trên profile đang chạy (200 xong, 422 lỗi kèm nhật ký chạy) |
+| `GET` | `/rpa/runs` · `/rpa/runs/{id}` | Nhật ký chạy |
 | `GET` | `/profiles/{name}/data-dir` | Đường dẫn thư mục dữ liệu của profile |
 | `POST` | `/profiles/{name}/export` | Xuất profile ra ZIP |
 | `POST` | `/profiles/import` | Nhập profile từ ZIP |
@@ -264,7 +359,7 @@ Tiền tố: `/api/v1`. Xem đầy đủ tại `/docs` khi ứng dụng đang ch
 | `POST` / `DELETE` | `/browser/{name}/page/tabs/{index}/select` · `/page/tabs/{index}` | Chọn / đóng tab |
 | `GET` | `/mcp/setup?base_url=...` | Cấu hình MCP cho từng ứng dụng AI (dùng bởi hộp thoại Kết nối AI) |
 
-Khi có `FOXPROFILE_API_TOKEN`, mọi request (trừ `/health` và `/info`) phải gửi header `Authorization: Bearer <token>`.
+Khi có `MULTIFOX_API_TOKEN`, mọi request (trừ `/health` và `/info`) phải gửi header `Authorization: Bearer <token>`.
 
 Ví dụ:
 
@@ -297,12 +392,12 @@ Cấu trúc thư mục, quy ước code và quy trình gửi PR nằm trong [CON
 
 Mọi đóng góp đều được chào đón: báo lỗi, đề xuất tính năng, sửa tài liệu, dịch thuật hay viết code.
 
-- Báo lỗi hoặc đề xuất: mở [issue](https://github.com/chienbm98/foxprofile/issues/new/choose) theo mẫu.
+- Báo lỗi hoặc đề xuất: mở [issue](https://github.com/Shakeelmaxud/multifox/issues/new/choose) theo mẫu.
 - Gửi code: đọc [CONTRIBUTING.md](CONTRIBUTING.md) trước khi mở Pull Request.
 - Lỗ hổng bảo mật: **không** mở issue công khai, xem [SECURITY.md](SECURITY.md).
 - Mọi người tham gia cần tuân theo [Quy tắc ứng xử](CODE_OF_CONDUCT.md).
 
-Nếu FoxProfile có ích với bạn, hãy cho dự án một ⭐ trên GitHub.
+Nếu MultiFox có ích với bạn, hãy cho dự án một ⭐ trên GitHub.
 
 ## Lưu ý sử dụng
 
@@ -317,3 +412,4 @@ Phát hành theo [giấy phép MIT](LICENSE). Copyright (c) 2026 chienbm98.
 - Trình duyệt [Camoufox](https://github.com/daijro/camoufox) của daijro.
 - [fingerprint-chromium](https://github.com/adryfish/fingerprint-chromium) của adryfish cho engine Chrome (BSD-3).
 - Font [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro) và [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), giấy phép SIL Open Font License (`src/assets/fonts/`).
+- MultiFox rebrand và phân phối bởi Shakeel Ahmad (Facebook: https://www.facebook.com/shakeelmaxud).

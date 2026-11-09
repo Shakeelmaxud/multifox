@@ -113,7 +113,7 @@ def set_webrtc_policy(profile_dir: Path, policy: str) -> None:
         return
     webrtc["ip_handling_policy"] = policy
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name("Preferences.foxprofile-tmp")
+    tmp = path.with_name("Preferences.multifox-tmp")
     tmp.write_text(json.dumps(prefs), encoding="utf-8")
     tmp.replace(path)
 
@@ -248,12 +248,22 @@ class ChromeEngine:
         set_webrtc_policy(
             self.profile_dir, WEBRTC_POLICY_PROXY if self.bridge else WEBRTC_POLICY_DIRECT
         )
+        # Playwright adds --no-sandbox to its *default* args when
+        # chromium_sandbox is False, and _prepareToLaunch merges the user's
+        # args into that same default list before filtering — so the
+        # "--no-sandbox" entry in IGNORED_DEFAULT_ARGS strips the flag in
+        # exactly the case it is required (root on Linux: Chromium refuses
+        # to start without it). Keep it out of the ignore list when the
+        # sandbox is off; _ignored_default_args() itself stays canonical.
+        ignored = self._ignored_default_args()
+        if not self.sandbox:
+            ignored = [a for a in ignored if a != "--no-sandbox"]
         self.context = await self._playwright.chromium.launch_persistent_context(
             str(self.profile_dir),
             executable_path=str(executable),
             headless=self.headless is True,
             args=self.args,
-            ignore_default_args=self._ignored_default_args(),
+            ignore_default_args=ignored,
             no_viewport=True,
             chromium_sandbox=self.sandbox,
             accept_downloads=True,

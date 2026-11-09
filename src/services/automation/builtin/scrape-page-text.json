@@ -1,0 +1,1 @@
+{"description":"Read a page's visible text into the run log and capture a screenshot.","name":"scrape-page-text","steps":[{"type":"navigate","url":"https://example.com"},{"seconds":2,"type":"wait"},{"script":"document.body.innerText.slice(0, 2000)","type":"evaluate"},{"type":"screenshot"}]}

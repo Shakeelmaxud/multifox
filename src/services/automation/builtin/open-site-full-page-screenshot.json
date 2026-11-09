@@ -1,0 +1,1 @@
+{"description":"Open a site and capture the whole page as one tall screenshot.","name":"open-site-full-page-screenshot","steps":[{"type":"navigate","url":"https://example.com"},{"seconds":2,"type":"wait"},{"full_page":true,"type":"screenshot"}]}

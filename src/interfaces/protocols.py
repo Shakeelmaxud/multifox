@@ -16,7 +16,11 @@ class IProfileManager(Protocol):
         timezone: str | None = None,
         locale: str | None = None,
         engine: str = "camoufox",
+        notes: str = "",
+        tags: list[str] | None = None,
     ) -> bool: ...
+
+    def can_create_profile(self) -> tuple[bool, str]: ...
 
     def update_profile(
         self,
@@ -26,11 +30,21 @@ class IProfileManager(Protocol):
         new_os: str,
         new_timezone: str | None = None,
         new_locale: str | None = None,
+        new_notes: str | None = None,
+        new_tags: list[str] | None = None,
     ) -> bool: ...
 
     def delete_profile(self, name: str) -> bool: ...
 
     def list_profiles(self) -> list[Profile]: ...
+
+    def find_by_tag(self, tag: str) -> list[Profile]: ...
+
+    def search(
+        self,
+        tag: str | None = None,
+        query: str | None = None,
+    ) -> list[Profile]: ...
 
     def export_profile(
         self,

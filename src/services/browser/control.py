@@ -161,6 +161,37 @@ class PageController:
         await page.keyboard.type(text)
         return await self._describe(page)
 
+    async def mouse_move(self, x: float, y: float, steps: int = 1) -> dict[str, Any]:
+        """Move the mouse to viewport coordinates, gradually when steps > 1."""
+        page = await self._page()
+        await page.mouse.move(x, y, steps=max(1, steps))
+        return await self._describe(page)
+
+    async def mouse_down(self) -> dict[str, Any]:
+        page = await self._page()
+        await page.mouse.down()
+        return await self._describe(page)
+
+    async def mouse_up(self) -> dict[str, Any]:
+        page = await self._page()
+        await page.mouse.up()
+        return await self._describe(page)
+
+    async def mouse_wheel(self, delta_x: float = 0, delta_y: float = 0) -> dict[str, Any]:
+        page = await self._page()
+        await page.mouse.wheel(delta_x, delta_y)
+        return await self._describe(page)
+
+    async def key_down(self, key: str) -> dict[str, Any]:
+        page = await self._page()
+        await page.keyboard.down(key)
+        return await self._describe(page)
+
+    async def key_up(self, key: str) -> dict[str, Any]:
+        page = await self._page()
+        await page.keyboard.up(key)
+        return await self._describe(page)
+
     async def wait_for(self, selector: str, timeout: int = 15_000) -> dict[str, Any]:
         page = await self._page()
         await page.locator(selector).first.wait_for(timeout=timeout)
@@ -227,6 +258,12 @@ class PageController:
         "press",
         "click_at",
         "keyboard_type",
+        "mouse_move",
+        "mouse_down",
+        "mouse_up",
+        "mouse_wheel",
+        "key_down",
+        "key_up",
         "wait_for",
         "screenshot",
         "evaluate",

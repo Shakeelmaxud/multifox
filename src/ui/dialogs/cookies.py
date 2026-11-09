@@ -4,7 +4,13 @@ import flet as ft
 
 from ...core.strings import get_string
 from ..theme.colors import COLORS
-from ..theme.styles import OUTLINE_STYLE
+from ..theme.styles import (
+    DIALOG_ACTIONS_PADDING,
+    DIALOG_CONTENT_PADDING,
+    DIALOG_SHAPE,
+    DIALOG_TITLE_PADDING,
+    OUTLINE_STYLE,
+)
 
 
 def open_cookie_dialog(
@@ -58,6 +64,10 @@ def open_cookie_dialog(
     dlg = ft.AlertDialog(
         modal=True,
         bgcolor=COLORS["card_bg"],
+        shape=DIALOG_SHAPE,
+        title_padding=DIALOG_TITLE_PADDING,
+        content_padding=DIALOG_CONTENT_PADDING,
+        actions_padding=DIALOG_ACTIONS_PADDING,
         title=ft.Text(
             get_string("cookie_dialog_title"),
             size=20,

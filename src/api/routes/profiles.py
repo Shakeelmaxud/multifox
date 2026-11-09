@@ -9,7 +9,7 @@ from fastapi.responses import PlainTextResponse
 
 from ...core.config import DATA_DIR
 from ...core.logging import get_logger
-from ...models.profile import ENGINES
+from ...models.profile import ENGINES, validate_notes, validate_tags
 from ...services.browser import chrome_prefetch, cookies, fingerprint
 from ...services.browser.launcher import ProfileBusyError
 from ...services.proxy.geo_check import check_geo
@@ -37,6 +37,8 @@ from ..schemas.profiles import (
     ProfileUpdate,
 )
 from ..schemas.proxy import GeoCheckResponse
+from .licence import get_licence_service
+from .vault import get_vault_service
 
 if TYPE_CHECKING:
     from ...core.events import EventBus
@@ -76,10 +78,15 @@ def _require_geo(timezone: str | None, locale: str | None) -> None:
 
 @router.get("", response_model=ProfileListResponse)
 def list_profiles(
+    tag: str | None = Query(None, description="Only profiles carrying this tag (case-insensitive)"),
+    q: str | None = Query(
+        None,
+        description="Case-insensitive substring matched against name, notes and tags",
+    ),
     pm: IProfileManager = Depends(get_profile_manager),
     bl: IBrowserLauncher = Depends(get_browser_launcher),
 ) -> ProfileListResponse:
-    profiles = [profile_response(p, bl) for p in pm.list_profiles()]
+    profiles = [profile_response(p, bl) for p in pm.search(tag=tag, query=q)]
     return ProfileListResponse(profiles=profiles, total=len(profiles))
 
 
@@ -106,6 +113,20 @@ def create_profile(
         valid, msg = validate_proxy_format(body.proxy)
         if not valid:
             raise HTTPException(status_code=400, detail=msg)
+    valid, msg = validate_notes(body.notes)
+    if not valid:
+        raise HTTPException(status_code=400, detail=msg)
+    valid, msg = validate_tags(body.tags)
+    if not valid:
+        raise HTTPException(status_code=400, detail=msg)
+
+    # Free tier allows at most FREE_PROFILE_LIMIT profiles; a valid licence
+    # key unlocks unlimited. 403 (not the 409 below) so callers can tell a
+    # full free tier apart from a duplicate name; add_profile enforces the
+    # same limit again as the backstop for every other create path.
+    allowed, reason = get_licence_service().can_create_profile(len(pm.profiles))
+    if not allowed:
+        raise HTTPException(status_code=403, detail=reason)
 
     if not pm.add_profile(
         body.name,
@@ -114,6 +135,8 @@ def create_profile(
         body.timezone or None,
         body.locale or None,
         body.engine,
+        body.notes,
+        body.tags,
     ):
         raise HTTPException(status_code=409, detail="Profile already exists")
 
@@ -183,8 +206,31 @@ def update_profile(
         if not valid:
             raise HTTPException(status_code=400, detail=msg)
 
+    # Notes/tags: absent = keep the current values; "" / [] clears them.
+    new_notes = supplied.get("notes", profile.notes)
+    if new_notes is None:
+        new_notes = ""
+    new_tags = (
+        supplied["tags"] if "tags" in supplied and supplied["tags"] is not None else profile.tags
+    )
+    if "notes" in supplied:
+        valid, msg = validate_notes(new_notes)
+        if not valid:
+            raise HTTPException(status_code=400, detail=msg)
+    if "tags" in supplied:
+        valid, msg = validate_tags(new_tags)
+        if not valid:
+            raise HTTPException(status_code=400, detail=msg)
+
     if not pm.update_profile(
-        name, new_name, new_proxy or "", new_os, new_timezone or None, new_locale or None
+        name,
+        new_name,
+        new_proxy or "",
+        new_os,
+        new_timezone or None,
+        new_locale or None,
+        new_notes,
+        new_tags,
     ):
         raise HTTPException(status_code=409, detail="Update failed (name conflict?)")
 
@@ -389,6 +435,10 @@ def check_profile_ip(
     """
     profile = require_profile(name, pm)
     data_dir = os.path.join(os.getcwd(), DATA_DIR, profile.name)
+    # Vault: the stored proxy is scheme://host:port only once its
+    # credentials live in the vault; resolve them for the live check.
+    # (While locked this route is already refused with 423 upstream.)
+    proxy = get_vault_service().resolve_proxy(profile.name, profile.proxy)
     return GeoCheckResponse.from_result(
-        check_geo(profile.proxy, profile.timezone, profile.locale, data_dir)
+        check_geo(proxy, profile.timezone, profile.locale, data_dir)
     )
