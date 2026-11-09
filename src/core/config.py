@@ -30,12 +30,14 @@ APP_VERSION = "2.4.0"
 # to disable server checks (local Ed25519 signature only).
 LICENCE_URL = _env("LICENCE_URL", "https://licensing.152-67-8-104.sslip.io")
 
-# Signed update manifest (JSON) published as a GitHub Release asset named
-# update-manifest.json. The owner attaches it to every release; see
+# Signed update manifest (JSON) served from the owner's own licensing
+# server (https://licensing.152-67-8-104.sslip.io/download/) — the repo
+# is private, so GitHub Releases no longer serve public downloads.
+# The owner attaches update-manifest.json to every release; see
 # src/services/update/ and scripts/sign_update.py. Overridable per install.
 UPDATE_MANIFEST_URL = _env(
     "UPDATE_MANIFEST_URL",
-    "https://github.com/Shakeelmaxud/multifox/releases/latest/download/update-manifest.json",
+    "https://licensing.152-67-8-104.sslip.io/download/update-manifest.json",
 )
 
 API_HOST = _env("API_HOST", "127.0.0.1")

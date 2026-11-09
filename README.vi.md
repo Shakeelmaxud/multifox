@@ -405,11 +405,4 @@ Antidetect browser là công cụ hợp pháp, thường dùng để bảo vệ 
 
 ## Giấy phép
 
-Phát hành theo [giấy phép MIT](LICENSE). Copyright (c) 2026 chienbm98.
-
-## Ghi công
-
-- Trình duyệt [Camoufox](https://github.com/daijro/camoufox) của daijro.
-- [fingerprint-chromium](https://github.com/adryfish/fingerprint-chromium) của adryfish cho engine Chrome (BSD-3).
-- Font [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro) và [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), giấy phép SIL Open Font License (`src/assets/fonts/`).
-- MultiFox rebrand và phân phối bởi Shakeel Ahmad (Facebook: https://www.facebook.com/shakeelmaxud).
+Phát hành theo [giấy phép MIT](LICENSE).

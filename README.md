@@ -51,7 +51,6 @@ MultiFox is free and open source. If it saves you time or money, star the repo a
 - [Contributing](#contributing)
 - [Responsible use](#responsible-use)
 - [License](#license)
-- [Acknowledgements](#acknowledgements)
 
 ## Features
 
@@ -434,11 +433,4 @@ Anti-detect browsers are legitimate tools for privacy, web testing and agencies 
 
 ## License
 
-Released under the [MIT License](LICENSE). Copyright (c) 2026 chienbm98.
-
-## Acknowledgements
-
-- The [Camoufox](https://github.com/daijro/camoufox) browser by daijro.
-- [fingerprint-chromium](https://github.com/adryfish/fingerprint-chromium) by adryfish for the Chrome engine (BSD-3).
-- The [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) fonts, SIL Open Font License (`src/assets/fonts/`).
-- MultiFox rebrand and distribution by Shakeel Ahmad (Facebook: https://www.facebook.com/shakeelmaxud).
+Released under the [MIT License](LICENSE).
