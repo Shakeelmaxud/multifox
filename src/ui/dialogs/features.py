@@ -408,7 +408,7 @@ def _show_leaktest_result(page: ft.Page, result: dict) -> None:
                     get_string("leak_test_screenshot"),
                     ft.Image(
                         src=shot_path,
-                        fit=ft.ImageFit.CONTAIN,
+                        fit=ft.BoxFit.CONTAIN,
                         border_radius=8,
                         error_content=ft.Text(
                             get_string("leak_test_unreadable"),
