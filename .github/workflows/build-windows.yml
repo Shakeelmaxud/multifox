@@ -48,6 +48,22 @@ jobs:
           Rename-Item dist\MultiFox.exe "MultiFox-${{ steps.version.outputs.version }}-setup.exe"
           Get-Item dist\MultiFox-${{ steps.version.outputs.version }}-setup.exe | Select-Object Name, @{N='SizeMB';E={[math]::Round($_.Length/1MB,1)}}
 
+      - name: Smoke test the .exe (must launch and show a window)
+        shell: pwsh
+        run: |
+          $exe = "dist\MultiFox-${{ steps.version.outputs.version }}-setup.exe"
+          $p = Start-Process -FilePath $exe -PassThru
+          $ok = $false
+          for ($i = 0; $i -lt 12; $i++) {
+            Start-Sleep -Seconds 5
+            $p.Refresh()
+            if ($p.HasExited) { throw "MultiFox exited within 60s (exit code $($p.ExitCode)) - launch crash" }
+            if ($p.MainWindowHandle -ne 0) { $ok = $true; break }
+          }
+          if (-not $ok) { throw "MultiFox ran 60s but no window appeared" }
+          Write-Host "Smoke test OK: window visible (PID $($p.Id))"
+          Stop-Process -Id $p.Id -Force
+
       - name: Upload .exe as artifact
         uses: actions/upload-artifact@v4
         with:
