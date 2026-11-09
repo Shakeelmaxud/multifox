@@ -7,5 +7,5 @@ fastapi>=0.162.0
 packaging>=24
 python-multipart>=0.0.18
 uvicorn[standard]>=0.30.0
-mcp>=1.2,<2
+mcp>=2.3.0,<3
 argon2-cffi>=25.1  # vault master-password KDF (argon2id); AES-GCM uses cryptography (already pulled in by the licence service)
