@@ -260,7 +260,7 @@ def _more_menu(
         items=[
             ft.PopupMenuItem(
                 content=get_string("warmup_stop" if warming_up else "warmup_start"),
-                icon=ft.Icons.STOP_ROUNDED if warming_up else ft.Icons.AUTORenew,
+                icon=ft.Icons.STOP_ROUNDED if warming_up else ft.Icons.AUTORENEW,
                 on_click=lambda _, n=name: (
                     (on_warmup_stop(n) if warming_up else on_warmup(n))
                     if (on_warmup_stop if warming_up else on_warmup)
