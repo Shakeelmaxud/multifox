@@ -1,0 +1,1 @@
+{"description":"Open x.com/login and capture the login page.","name":"visit-x-login","steps":[{"type":"navigate","url":"https://x.com/login"},{"seconds":3,"type":"wait"},{"type":"screenshot"}]}

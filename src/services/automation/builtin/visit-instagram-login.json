@@ -1,0 +1,1 @@
+{"description":"Open instagram.com and capture the login page.","name":"visit-instagram-login","steps":[{"type":"navigate","url":"https://www.instagram.com"},{"seconds":3,"type":"wait"},{"type":"screenshot"}]}

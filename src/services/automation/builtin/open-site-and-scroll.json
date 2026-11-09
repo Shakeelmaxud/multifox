@@ -1,0 +1,1 @@
+{"description":"Open a site, wait for it to load, then scroll down twice.","name":"open-site-and-scroll","steps":[{"type":"navigate","url":"https://example.com"},{"seconds":2,"type":"wait"},{"pixels":800,"type":"scroll"},{"seconds":1,"type":"wait"},{"pixels":800,"type":"scroll"}]}

@@ -1,0 +1,1 @@
+{"description":"Search YouTube for a phrase and capture the results page.","name":"search-youtube","steps":[{"type":"navigate","url":"https://www.youtube.com"},{"selector":"input[name=\"search_query\"]","type":"wait_for"},{"selector":"input[name=\"search_query\"]","submit":true,"text":"MultiFox browser automation","type":"type"},{"seconds":3,"type":"wait"},{"type":"screenshot"}]}

@@ -1,0 +1,1 @@
+{"description":"Open the Python downloads page and capture it to check the latest release.","name":"check-download-page","steps":[{"type":"navigate","url":"https://www.python.org/downloads/"},{"seconds":3,"type":"wait"},{"type":"screenshot"},{"script":"document.title","type":"evaluate"}]}

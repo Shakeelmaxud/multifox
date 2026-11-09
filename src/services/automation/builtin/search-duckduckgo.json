@@ -1,0 +1,1 @@
+{"description":"Search DuckDuckGo for a phrase and capture the results page.","name":"search-duckduckgo","steps":[{"type":"navigate","url":"https://duckduckgo.com"},{"selector":"input[name=\"q\"]","type":"wait_for"},{"selector":"input[name=\"q\"]","submit":true,"text":"MultiFox browser automation","type":"type"},{"seconds":3,"type":"wait"},{"type":"screenshot"}]}
