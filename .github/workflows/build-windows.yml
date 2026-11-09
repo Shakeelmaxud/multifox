@@ -54,10 +54,14 @@ jobs:
         # The reliable headless signal is the app's own API: main.py starts
         # the API server BEFORE the GUI, and /api/v1/health is public, so a
         # 200 proves the app fully started (no import/launch crash).
-        # Cold onefile start (extract 336 MB + heavy imports) can exceed 60 s
-        # on a shared runner, so poll for 180 s and dump diagnostics on fail.
+        # Port 8000 may be busy on the runner, so use 18099 and check 8000
+        # first; cold onefile start can be slow, so poll for 180 s and dump
+        # the app's own log + listeners on failure.
         shell: pwsh
         run: |
+          Write-Host "--- pre-check: anything on port 8000? ---"
+          Get-NetTCPConnection -LocalPort 8000 -ErrorAction SilentlyContinue | Select-Object LocalAddress, LocalPort, State, OwningProcess | Format-Table -AutoSize | Out-String | Write-Host
+          $env:MULTIFOX_API_PORT = "18099"
           $exe = "dist\MultiFox-${{ steps.version.outputs.version }}-setup.exe"
           $p = Start-Process -FilePath $exe -PassThru
           $ok = $false
@@ -66,7 +70,7 @@ jobs:
             $p.Refresh()
             if ($p.HasExited) { throw "MultiFox exited (exit code $($p.ExitCode)) - launch crash" }
             try {
-              $r = Invoke-WebRequest -Uri "http://127.0.0.1:8000/api/v1/health" -UseBasicParsing -TimeoutSec 3
+              $r = Invoke-WebRequest -Uri "http://127.0.0.1:18099/api/v1/health" -UseBasicParsing -TimeoutSec 3
               if ($r.StatusCode -eq 200) { $ok = $true; break }
             } catch { }
             if ($i % 6 -eq 5) { Write-Host "waiting... $(($i+1)*5)s elapsed, process alive, API not up yet" }
@@ -74,11 +78,13 @@ jobs:
           if (-not $ok) {
             Write-Host "--- diagnostics: child processes ---"
             Get-CimInstance Win32_Process -Filter "ParentProcessId = $($p.Id)" | Select-Object ProcessId, Name | Format-Table -AutoSize | Out-String | Write-Host
-            Write-Host "--- diagnostics: _MEI temp dirs ---"
-            Get-ChildItem $env:TEMP -Filter "_MEI*" -Directory -ErrorAction SilentlyContinue | Select-Object Name, LastWriteTime | Format-Table -AutoSize | Out-String | Write-Host
+            Write-Host "--- diagnostics: listeners on 18099/8000 ---"
+            netstat -ano | Select-String "18099|8000" | Out-String | Write-Host
+            Write-Host "--- diagnostics: app log (last 60 lines) ---"
+            Get-ChildItem logs -Filter "multifox_*.log" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1 | ForEach-Object { Get-Content $_.FullName -Tail 60 } | Out-String | Write-Host
             throw "MultiFox API /health did not answer within 180s - app did not start"
           }
-          Write-Host "Smoke test OK: API healthy (PID $($p.Id))"
+          Write-Host "Smoke test OK: API healthy on 18099 (PID $($p.Id))"
           Stop-Process -Id $p.Id -Force
 
       - name: Upload .exe as artifact
