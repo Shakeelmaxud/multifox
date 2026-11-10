@@ -22,7 +22,7 @@ import json
 import pathlib
 import subprocess
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from fastapi import FastAPI
@@ -459,7 +459,11 @@ def test_api_routes(api_client, keypair):
     resp = client.post("/api/v1/licence/activate", json={"key": mint(keypair)})
     assert resp.status_code == 200
     assert resp.json()["status"]["tier"] == "pro"
-    assert resp.json()["status"]["days_left"] == 365
+    # days_left is computed by the API from the REAL current date, while the
+    # key was minted for TODAY + 365 days (TODAY is a fixed test date), so
+    # expect the value for today rather than a hard-coded 365.
+    expected_days_left = (TODAY + timedelta(days=365) - date.today()).days
+    assert resp.json()["status"]["days_left"] == expected_days_left
     assert service.status(NOW)["tier"] == "pro"
     # Deactivate -> free again.
     resp = client.post("/api/v1/licence/deactivate")

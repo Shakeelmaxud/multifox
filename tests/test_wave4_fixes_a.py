@@ -159,6 +159,8 @@ def test_iphey_placeholder_score_is_unreadable_not_zero():
 
 
 def test_leaktest_and_rpa_docstrings_no_longer_claim_unmounted():
+    if sys.flags.optimize >= 2:
+        pytest.skip("docstrings stripped by -OO build; nothing to check")
     for module in (leaktest_route, rpa_route):
         doc = module.__doc__ or ""
         assert "not mounted" not in doc

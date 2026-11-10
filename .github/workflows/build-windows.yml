@@ -39,8 +39,14 @@ jobs:
           Write-Host "Version: $v"
 
       - name: Build the .exe (flet pack)
+        # --optimize 2 (PyInstaller -OO): strips docstrings from the bundled
+        # .pyc files, so the internal strings the 2026-11-10 audit found in
+        # docstrings (licensing-server path, DB name, repo URL) no longer
+        # ship in the exe. Verified locally: the test suite passes under
+        # PYTHONOPTIMIZE=2, and the bundle check below fails the build if a
+        # leaked string ever comes back.
         run: |
-          flet pack src/main.py --name MultiFox --icon src/assets/icon.ico --product-name MultiFox --product-version ${{ steps.version.outputs.version }} --file-version ${{ steps.version.outputs.version }}.0 --company-name "Shakeel Ahmad" --copyright "Copyright (c) 2026 Shakeel Ahmad" --file-description "MultiFox - anti-detect browser profile manager" --add-data "src/assets;src/assets" --hidden-import uvicorn --hidden-import uvicorn.loops.asyncio --hidden-import uvicorn.protocols.http.auto --hidden-import argon2 --hidden-import argon2.low_level --hidden-import cryptography --hidden-import anyio -- --paths .
+          flet pack src/main.py --name MultiFox --icon src/assets/icon.ico --product-name MultiFox --product-version ${{ steps.version.outputs.version }} --file-version ${{ steps.version.outputs.version }}.0 --company-name "Shakeel Ahmad" --copyright "Copyright (c) 2026 Shakeel Ahmad" --file-description "MultiFox - anti-detect browser profile manager" --add-data "src/assets;src/assets" --hidden-import uvicorn --hidden-import uvicorn.loops.asyncio --hidden-import uvicorn.protocols.http.auto --hidden-import argon2 --hidden-import argon2.low_level --hidden-import cryptography --hidden-import anyio -- --paths . --optimize 2
 
       - name: Rename exe and show size
         shell: pwsh
@@ -119,6 +125,17 @@ jobs:
           Write-Host "--- source run log (last 40 lines) ---"
           Get-ChildItem "smoke-source-logs" -Filter "multifox_*.log" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1 | ForEach-Object { Get-Content $_.FullName -Tail 40 } | Out-String | Write-Host
           if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+
+      - name: Bundle hygiene check (no .py/.env/secrets/docstring leaks)
+        # Code Protection Plan, Layer 1 (§3.3): extracts the built exe and
+        # fails the build if it leaks source files, env files, key material,
+        # test scaffolding, or the internal strings the audit found in
+        # docstrings. Must run BEFORE the release step so a dirty bundle
+        # never ships. (pyinstxtractor is fetched at build time, not vendored.)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://raw.githubusercontent.com/extremecoders-re/pyinstxtractor/master/pyinstxtractor.py" -OutFile "pyinstxtractor.py"
+          python scripts/check-bundle.py --exe "dist\MultiFox-${{ steps.version.outputs.version }}-setup.exe" --extractor pyinstxtractor.py
 
       - name: Upload .exe as artifact
         uses: actions/upload-artifact@v4
