@@ -378,7 +378,16 @@ def test_store_roundtrip_and_corruption(tmp_path):
 LICENSING_SERVER_DIR = REPO_ROOT.parent / "licensing-server"
 
 
+def _require_licensing_server():
+    # The server lives in a checkout NEXT TO this repo (foxprofile-build/),
+    # not inside it — so on a plain CI checkout it is absent and these
+    # integration tests must skip instead of failing.
+    if not LICENSING_SERVER_DIR.is_dir():
+        pytest.skip("licensing-server/ checkout not present next to the repo (CI)")
+
+
 def test_node_licence_server_script():
+    _require_licensing_server()
     result = subprocess.run(
         ["node", "test-licence.js"],
         cwd=str(LICENSING_SERVER_DIR),
@@ -398,6 +407,7 @@ def test_node_licence_server_script():
 
 
 def test_node_admin_help():
+    _require_licensing_server()
     result = subprocess.run(
         ["node", "admin.js", "--help"],
         cwd=str(LICENSING_SERVER_DIR),
@@ -410,6 +420,10 @@ def test_node_admin_help():
 
 
 def test_node_server_files_present():
+    # No FastAPI/SQLite server files may remain in the app repo.
+    # (This check is repo-only, so it runs even where the server is absent.)
+    assert not (REPO_ROOT / "licence-server").exists()
+    _require_licensing_server()
     for name in (
         "server.js",
         "db.js",
@@ -425,8 +439,6 @@ def test_node_server_files_present():
     package = json.loads((LICENSING_SERVER_DIR / "package.json").read_text())
     assert list(package["dependencies"]) == ["mysql2"]
     assert "express" not in str(package).lower()
-    # No FastAPI/SQLite server files may remain in the app repo.
-    assert not (REPO_ROOT / "licence-server").exists()
 
 
 # ---------------------------------------------------------------------------
