@@ -155,6 +155,16 @@ def main() -> int:
         cmd.append("--low-memory")
     if platform.system() == "Windows":
         cmd += [
+            # MSVC (cl.exe) cannot compile the giant generated files:
+            # module.playwright.sync_api._generated.c (212k lines) and
+            # module.playwright.async_api._generated.c (281k lines) die
+            # with fatal C1002 "compiler is out of heap space in pass 2"
+            # — even with --jobs 2 + --low-memory, because ONE cl.exe
+            # process blows its own heap on a single file. clang-cl
+            # handles the same files (GitHub windows-latest ships LLVM;
+            # clang-cl is ABI-compatible with MSVC, so MSVC-built
+            # extensions still link).
+            "--clang",
             f"--windows-company-name=Shakeel Ahmad",
             "--windows-product-name=MultiFox",
             f"--windows-file-version={version}.0",
