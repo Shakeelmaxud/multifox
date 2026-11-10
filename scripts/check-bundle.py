@@ -74,6 +74,14 @@ def main() -> int:
     if not exe.is_file():
         print(f"ERROR: exe not found: {exe}")
         return 1
+    # Resolve BOTH paths to absolute BEFORE the extractor runs with a
+    # different working directory (the temp dir) — relative paths would
+    # resolve inside the temp dir and not be found (this bit us in CI).
+    exe = exe.resolve()
+    extractor = pathlib.Path(args.extractor).resolve()
+    if not extractor.is_file():
+        print(f"ERROR: extractor not found: {extractor}")
+        return 1
 
     violations: list[str] = []
     # NOTE: extract next to the working directory, NOT in /tmp — on this VM
@@ -81,7 +89,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix=".bundle-check-", dir=pathlib.Path.cwd()) as tmp:
         out_dir = pathlib.Path(tmp) / "extracted"
         result = subprocess.run(
-            [sys.executable, args.extractor, str(exe)],
+            [sys.executable, str(extractor), str(exe)],
             cwd=tmp,
             capture_output=True,
             text=True,
