@@ -9,6 +9,18 @@ permissions:
   contents: read
 
 jobs:
+  # Layer 0 (Code Protection Plan): no secret may ever reach the repo.
+  # gitleaks scans the full history; it fails the build on any leak.
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   lint:
     runs-on: ubuntu-latest
     steps:

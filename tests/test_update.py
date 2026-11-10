@@ -389,7 +389,7 @@ def test_sign_update_script_roundtrip(tmp_path):
     exe = tmp_path / "MultiFox-2.5.0-setup.exe"
     exe.write_bytes(EXE_BYTES)
     manifest_path = tmp_path / "update-manifest.json"
-    env = {"PYTHONPATH": str(repo), "PATH": os.environ["PATH"]}
+    env = {**os.environ, "PYTHONPATH": str(repo)}
 
     def run(*args):
         return subprocess.run(
