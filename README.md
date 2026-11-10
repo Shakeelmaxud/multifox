@@ -161,6 +161,8 @@ Open `http://<host>:8000/` for the **web panel**: the same profile table, filter
 
 **Security:** when listening on anything but `127.0.0.1`, the server **refuses to start** without `MULTIFOX_API_TOKEN` (24+ characters). The panel, the REST API and MCP share that token.
 
+> ⚠️ **Warning:** the API and MCP give full control of the browser — export cookies, run arbitrary JavaScript on any page, take screenshots, navigate anywhere. Anyone who reaches the port with the token owns every logged-in account in your profiles. Never expose the port to the internet without a strong token **and** HTTPS, and never run it token-less on a machine others can reach.
+
 ```bash
 # Generate a random token
 python -c "import secrets; print(secrets.token_urlsafe(32))"
