@@ -4,11 +4,11 @@
 ; double-click, install, and a MultiFox icon appears on the desktop and
 ; in the Start menu. No ZIP, no manual extraction, no data in %TEMP%.
 ;
-; Compiled on the CI runner by scripts/build_nuitka.py's output:
+; Compiled on the CI runner from the PyInstaller (flet pack) output:
 ;   iscc /DAppVersion=<version from pyproject.toml> installer\multifox.iss
 ; AppVersion is passed in by the workflow so the installer and the app
 ; can never disagree about the version. Source paths are relative to
-; this script's folder (installer/), so the Nuitka dist is one level up.
+; this script's folder (installer/), so the flet-pack dist is one level up.
 ;
 ; Profiles, browser data and logs live in %APPDATA%\MultiFox (see
 ; src/core/config.py), NOT in the install folder — uninstalling keeps
@@ -35,7 +35,7 @@ AppUpdatesURL={#AppURL}
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
-; 64-bit install: the Nuitka exe is x64, so this lands in
+; 64-bit install: the flet-pack exe is x64, so this lands in
 ; C:\Program Files (not Program Files (x86)).
 ArchitecturesInstallIn64BitMode=x64
 OutputDir=output
@@ -57,10 +57,10 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Name: "startmenuicon"; Description: "Create a Start menu icon"; GroupDescription: "{cm:AdditionalIcons}"; Flags: checked
 
 [Files]
-; The whole Nuitka standalone folder: the exe plus its DLLs, the Flet
-; desktop client archive, Playwright driver data and icons. Nothing is
-; left out — the app must run from {app} with no other folder present.
-Source: "..\build\nuitka\main.dist\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; The flet-pack output folder: the single onefile MultiFox.exe (plus
+; anything flet pack puts next to it). Nothing is left out — the app
+; must run from {app} with no other folder present.
+Source: "..\dist\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: startmenuicon

@@ -306,18 +306,25 @@ async def _async_main() -> int:
     return await run_browser(*sys.argv[1:6])
 
 
-if __name__ == "__main__":
+def main() -> int:
+    """Entry point, also used when the frozen exe re-invokes itself.
+
+    The launcher spawns the runner as ``<exe> <path>/runner.py ...``;
+    a frozen exe always runs src/main.py, so main.py dispatches to this
+    function instead of starting a second app instance.
+    """
     _configure_stdio()
 
     if len(sys.argv) < 4:
         _safe_print("Usage: python runner.py <name> <proxy> <os> [timezone] [locale]")
-        sys.exit(1)
+        return 1
 
-    exit_code = 1
     try:
-        exit_code = asyncio.run(_async_main())
+        return asyncio.run(_async_main())
     except KeyboardInterrupt:
         _safe_print("Interrupted by user")
-        exit_code = 130
+        return 130
 
-    sys.exit(exit_code)
+
+if __name__ == "__main__":
+    sys.exit(main())
