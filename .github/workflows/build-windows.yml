@@ -49,10 +49,13 @@ jobs:
           Write-Host "Version: $v"
 
       - name: Build the .exe (Nuitka)
-        # GitHub runners have 4 CPUs / 16 GB RAM, so more C jobs and no
-        # --low-memory (local small-VM builds keep the script defaults).
+        # Standard windows-latest runners have 4 CPUs but only 7 GB RAM.
+        # --jobs 4 --no-low-memory ran MSVC out of heap (C1002/C1060) on
+        # the giant generated files (playwright _generated, pydantic
+        # discriminated_union, 200k+ lines each). --jobs 2 + low-memory
+        # is what passed locally on a 6 GB VM; slower, but it fits.
         run: |
-          python scripts/build_nuitka.py --jobs 4 --no-low-memory
+          python scripts/build_nuitka.py --jobs 2
 
       - name: Show dist size
         shell: pwsh
