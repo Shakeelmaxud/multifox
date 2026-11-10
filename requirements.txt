@@ -1,4 +1,4 @@
-flet>=1.0.5
+flet>=1.1.2
 flet-desktop>=1.0.5  # build_nuitka.py imports flet_desktop for the client archive name; plain `flet` does not install it (only the `desktop`/`all` extras do), so CI failed without this line
 camoufox[geoip]>=0.5.8
 python-dotenv>=1.0.0
