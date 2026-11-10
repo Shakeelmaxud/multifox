@@ -86,6 +86,21 @@ def main() -> int:
     archive = ensure_flet_archive()
     archive_name = archive.name
 
+    # Flet icon data: flet.controls.material.icons (and the Cupertino
+    # equivalent) load icons.json at runtime via importlib.resources, so
+    # the JSON must sit next to the module in the dist dir. These are the
+    # only data files in the flet package; --include-package-data would
+    # also drag in __pycache__ .pyo files, so list them explicitly.
+    import sysconfig
+    site_packages = Path(sysconfig.get_path("purelib"))
+    flet_icon_data = [
+        site_packages / "flet" / "controls" / "material" / "icons.json",
+        site_packages / "flet" / "controls" / "cupertino" / "cupertino_icons.json",
+    ]
+    for data_file in flet_icon_data:
+        if not data_file.is_file():
+            raise SystemExit(f"Missing Flet data file: {data_file}")
+
     # App version, for the Windows file metadata.
     version = "2.4.0"
     for line in (REPO_ROOT / "pyproject.toml").read_text().splitlines():
@@ -129,6 +144,9 @@ def main() -> int:
         f"--include-data-files={archive}=flet_desktop/app/{archive_name}",
         f"--include-data-dir={REPO_ROOT / 'src' / 'assets'}=src/assets",
     ]
+    for data_file in flet_icon_data:
+        rel = data_file.relative_to(site_packages)
+        cmd.append(f"--include-data-files={data_file}={rel}")
     if not args.resume:
         # Fresh build: wipe the previous output dir first. (Skipped with
         # --resume so SCons can reuse already-compiled objects.)
