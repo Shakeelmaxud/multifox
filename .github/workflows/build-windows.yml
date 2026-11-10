@@ -129,14 +129,22 @@ jobs:
         shell: pwsh
         run: |
           $exe = "C:\MultiFoxSmoke\MultiFox.exe"
-          & $exe -m chrome_engine.runner > dispatch-chrome.txt 2>&1
-          if ($LASTEXITCODE -ne 1) { throw "chrome dispatch: exit $LASTEXITCODE, expected 1" }
+          # NOTE: "& $exe ..." does NOT wait for a GUI-subsystem exe and
+          # leaves $LASTEXITCODE empty (that is what failed run
+          # 42845779466: "chrome dispatch: exit , expected 1"). Use
+          # Start-Process -Wait and read ExitCode off the process object.
+          function Invoke-Dispatch($argList, $outFile) {
+            $p = Start-Process -FilePath $exe -ArgumentList $argList -Wait -PassThru -RedirectStandardOutput $outFile -RedirectStandardError "$outFile.err"
+            return $p.ExitCode
+          }
+          $code = Invoke-Dispatch @("-m", "chrome_engine.runner") "dispatch-chrome.txt"
+          if ($code -ne 1) { throw "chrome dispatch: exit $code, expected 1" }
           if (-not (Select-String -Path dispatch-chrome.txt -Pattern "Usage" -Quiet)) { throw "chrome dispatch: no Usage line in output" }
-          & $exe "C:\nonexistent\runner.py" > dispatch-camoufox.txt 2>&1
-          if ($LASTEXITCODE -ne 1) { throw "camoufox dispatch: exit $LASTEXITCODE, expected 1" }
+          $code = Invoke-Dispatch @("C:\nonexistent\runner.py") "dispatch-camoufox.txt"
+          if ($code -ne 1) { throw "camoufox dispatch: exit $code, expected 1" }
           if (-not (Select-String -Path dispatch-camoufox.txt -Pattern "Usage" -Quiet)) { throw "camoufox dispatch: no Usage line in output" }
-          & $exe "C:\nonexistent\cookie_tool.py" > dispatch-cookie.txt 2>&1
-          if ($LASTEXITCODE -ne 2) { throw "cookie_tool dispatch: exit $LASTEXITCODE, expected 2" }
+          $code = Invoke-Dispatch @("C:\nonexistent\cookie_tool.py") "dispatch-cookie.txt"
+          if ($code -ne 2) { throw "cookie_tool dispatch: exit $code, expected 2" }
           if (-not (Select-String -Path dispatch-cookie.txt -Pattern "RESULT:" -Quiet)) { throw "cookie_tool dispatch: no RESULT line in output" }
           Write-Host "DISPATCH OK: all three subcommands run in-process"
 
