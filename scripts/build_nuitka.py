@@ -165,6 +165,10 @@ def main() -> int:
             # clang-cl is ABI-compatible with MSVC, so MSVC-built
             # extensions still link).
             "--clang",
+            # No console window on launch: without this Nuitka builds a
+            # console-subsystem exe and Windows opens a black console
+            # window next to the app on every double-click.
+            "--windows-console-mode=disable",
             f"--windows-company-name=Shakeel Ahmad",
             "--windows-product-name=MultiFox",
             f"--windows-file-version={version}.0",
