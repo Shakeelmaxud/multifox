@@ -58,6 +58,18 @@ jobs:
           "version=$v" >> $env:GITHUB_OUTPUT
           Write-Host "Version: $v"
 
+      - name: Locate Playwright driver (for the frozen bundle)
+        # The browser engines run through Playwright's driver (node +
+        # cli.js, ~130 MB), which PyInstaller does not collect on its
+        # own. Resolve its path from the installed package so the flet
+        # pack step can add it as data (no hardcoded venv path).
+        shell: pwsh
+        run: |
+          $driver = python -c "import playwright, pathlib; print(pathlib.Path(playwright.__file__).parent / 'driver')"
+          if (-not (Test-Path $driver)) { throw "playwright driver not found at $driver" }
+          "PLAYWRIGHT_DRIVER=$driver" >> $env:GITHUB_ENV
+          Write-Host "Playwright driver: $driver"
+
       - name: Build the .exe (flet pack)
         # --optimize 2 (PyInstaller -OO): strips docstrings from the bundled
         # .pyc files, so the internal strings the 2026-11-10 audit found in
@@ -74,8 +86,23 @@ jobs:
         # dispatches those invocations to the entry points in-process
         # (see _dispatch_frozen_subcommand); the dispatch check below
         # proves it on the frozen exe.
+        #
+        # Two data sets the runners need at RUNTIME (missing either one
+        # breaks every launch — found by running the frozen exe locally,
+        # 2026-11-10):
+        # - --collect-data camoufox: camoufox reads ~18 JSON/JS/YML files
+        #   next to its package at import time (launcher-constants.json
+        #   first). Without them the runner import dies with
+        #   FileNotFoundError — and on the windowed Windows exe that
+        #   uncaught exception shows a dialog nobody dismisses, so the
+        #   CI dispatch step hung for an hour (run 42847021066).
+        # - --collect-data language_tags: imported by camoufox/locales.py,
+        #   reads data/json/index.json at import time (same failure mode).
+        # - the Playwright driver (node + cli.js, resolved by the step
+        #   above): async_playwright().start() computes it from the
+        #   playwright package dir, so it must be bundled as data.
         run: |
-          flet pack src/main.py --name MultiFox --icon src/assets/icon.ico --product-name MultiFox --product-version ${{ steps.version.outputs.version }} --file-version ${{ steps.version.outputs.version }}.0 --company-name "Shakeel Ahmad" --copyright "Copyright (c) 2026 Shakeel Ahmad" --file-description "MultiFox - anti-detect browser profile manager" --add-data "src/assets;src/assets" --hidden-import uvicorn --hidden-import uvicorn.loops.asyncio --hidden-import uvicorn.protocols.http.auto --hidden-import argon2 --hidden-import argon2.low_level --hidden-import cryptography --hidden-import anyio --hidden-import chrome_engine.runner --hidden-import src.services.browser.runner --hidden-import src.services.browser.cookie_tool -- --paths . --optimize 2
+          flet pack src/main.py --name MultiFox --icon src/assets/icon.ico --product-name MultiFox --product-version ${{ steps.version.outputs.version }} --file-version ${{ steps.version.outputs.version }}.0 --company-name "Shakeel Ahmad" --copyright "Copyright (c) 2026 Shakeel Ahmad" --file-description "MultiFox - anti-detect browser profile manager" --add-data "src/assets;src/assets" --add-data "$env:PLAYWRIGHT_DRIVER;playwright/driver" --hidden-import uvicorn --hidden-import uvicorn.loops.asyncio --hidden-import uvicorn.protocols.http.auto --hidden-import argon2 --hidden-import argon2.low_level --hidden-import cryptography --hidden-import anyio --hidden-import chrome_engine.runner --hidden-import src.services.browser.runner --hidden-import src.services.browser.cookie_tool -- --paths . --optimize 2 --collect-data camoufox --collect-data language_tags
 
       - name: Show dist size
         shell: pwsh
@@ -132,9 +159,21 @@ jobs:
           # NOTE: "& $exe ..." does NOT wait for a GUI-subsystem exe and
           # leaves $LASTEXITCODE empty (that is what failed run
           # 42845779466: "chrome dispatch: exit , expected 1"). Use
-          # Start-Process -Wait and read ExitCode off the process object.
+          # Start-Process and read ExitCode off the process object.
+          # The 120 s timeout is load-bearing: a frozen exe that crashes
+          # at startup shows a Windows error dialog nobody dismisses on
+          # a headless runner, so an unguarded -Wait hung run 42847021066
+          # for over an hour. A timeout here fails fast with a clear
+          # message instead of hanging the whole job.
           function Invoke-Dispatch($argList, $outFile) {
-            $p = Start-Process -FilePath $exe -ArgumentList $argList -Wait -PassThru -RedirectStandardOutput $outFile -RedirectStandardError "$outFile.err"
+            $p = Start-Process -FilePath $exe -ArgumentList $argList -PassThru -RedirectStandardOutput $outFile -RedirectStandardError "$outFile.err"
+            try {
+              $p | Wait-Process -Timeout 120 -ErrorAction Stop
+            } catch {
+              Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+              throw "dispatch invocation ($($argList -join ' ')) did not exit within 120s - the frozen exe hung (see $outFile)"
+            }
+            $p.Refresh()
             return $p.ExitCode
           }
           $code = Invoke-Dispatch @("-m", "chrome_engine.runner") "dispatch-chrome.txt"
