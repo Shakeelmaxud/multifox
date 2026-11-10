@@ -20,8 +20,8 @@ What it does:
   3. Output: build/nuitka/main.dist/MultiFox[.exe] plus its data files.
 
 Docstrings: Nuitka compiles to native code, so no .pyc/docstrings ship
-at all. (The old PyInstaller build needed --optimize 2 for this; that
-flag does not apply here.) Verify with scripts/check-nuitka-binary.py.
+at all — the build passes --python-flag=no_docstrings (and no_asserts,
+the Layer 1 -OO equivalent). Verify with scripts/check-nuitka-binary.py.
 
 Windows note: Nuitka needs MSVC (present on GitHub windows-latest
 runners). No patchelf is needed on Windows; on Linux, install it
@@ -98,6 +98,27 @@ def main() -> int:
         "--assume-yes-for-downloads",
         f"--jobs={args.jobs}",
         "--enable-plugin=playwright",
+        # Whole-package includes for deps that load submodules dynamically
+        # (PEP 562 lazy __getattr__ / importlib by name), which Nuitka's
+        # static analysis cannot see — without these the binary dies at
+        # startup with ModuleNotFoundError:
+        #   flet: ft.Theme etc. resolve via flet/__init__.__getattr__
+        #         to flet.controls.* / flet.components.*
+        #   uvicorn: Config/Server + loop/protocol classes by name
+        #   aiohttp: lazy __getattr__ in aiohttp/__init__.py
+        #   anyio: backends loaded by name (anyio._backends._asyncio)
+        #   websockets: used by uvicorn + the Flet client connection
+        "--include-package=flet",
+        "--include-package=uvicorn",
+        "--include-package=aiohttp",
+        "--include-package=anyio",
+        "--include-package=websockets",
+        # No docstrings in the shipped binary (Layer 1's -OO equivalent:
+        # docstrings leaked internal paths/DB names in the PyInstaller
+        # build) and no asserts (defensive-only in this codebase; the
+        # test suite passes under PYTHONOPTIMIZE=2).
+        "--python-flag=no_docstrings",
+        "--python-flag=no_asserts",
         f"--include-data-files={archive}=flet_desktop/app/{archive_name}",
         f"--include-data-dir={REPO_ROOT / 'src' / 'assets'}=src/assets",
     ]
