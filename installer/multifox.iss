@@ -54,7 +54,11 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "startmenuicon"; Description: "Create a Start menu icon"; GroupDescription: "{cm:AdditionalIcons}"; Flags: checked
+Name: "startmenuicon"; Description: "Create a Start menu icon"; GroupDescription: "{cm:AdditionalIcons}"
+; NOTE: tasks are CHECKED by default — there is no "checked" flag in
+; Inno Setup 6 (only "unchecked" opts out); Flags: checked on this
+; line used to abort ISCC with "unknown flag" (Build Windows run
+; 42844702410).
 
 [Files]
 ; The flet-pack output folder: the single onefile MultiFox.exe (plus
