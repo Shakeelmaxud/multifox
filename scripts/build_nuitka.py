@@ -77,6 +77,10 @@ def main() -> int:
                         help="Disable Nuitka --low-memory (faster, more RAM).")
     parser.add_argument("--output-dir", default=str(BUILD_DIR),
                         help="Nuitka output dir (default: build/nuitka).")
+    parser.add_argument("--resume", action="store_true",
+                        help="Do not wipe the previous build dir first; "
+                             "SCons reuses already-compiled objects. Use "
+                             "after an interrupted build.")
     args = parser.parse_args()
 
     archive = ensure_flet_archive()
@@ -94,7 +98,6 @@ def main() -> int:
         "--standalone",
         f"--output-dir={args.output_dir}",
         "--output-filename=MultiFox",
-        "--remove-output",
         "--assume-yes-for-downloads",
         f"--jobs={args.jobs}",
         "--enable-plugin=playwright",
@@ -113,6 +116,10 @@ def main() -> int:
         "--include-package=aiohttp",
         "--include-package=anyio",
         "--include-package=websockets",
+        # ...but not aiohttp's test helpers (pytest plugin etc.), which
+        # --include-package drags in and only slow the build down.
+        "--nofollow-import-to=aiohttp.test_utils",
+        "--nofollow-import-to=aiohttp.pytest_plugin",
         # No docstrings in the shipped binary (Layer 1's -OO equivalent:
         # docstrings leaked internal paths/DB names in the PyInstaller
         # build) and no asserts (defensive-only in this codebase; the
@@ -122,6 +129,10 @@ def main() -> int:
         f"--include-data-files={archive}=flet_desktop/app/{archive_name}",
         f"--include-data-dir={REPO_ROOT / 'src' / 'assets'}=src/assets",
     ]
+    if not args.resume:
+        # Fresh build: wipe the previous output dir first. (Skipped with
+        # --resume so SCons can reuse already-compiled objects.)
+        cmd.append("--remove-output")
     if not args.no_low_memory:
         cmd.append("--low-memory")
     if platform.system() == "Windows":
