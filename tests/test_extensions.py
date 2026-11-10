@@ -252,6 +252,16 @@ def test_chrome_arg_with_two_extensions_is_one_comma_flag(tmp_path):
 @pytest.fixture
 def api(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
+    # The app reads profiles.json through the manager module's own
+    # PROFILES_FILE/DATA_DIR bindings (config defaults are absolute
+    # since the data-loss fix) — point them at tmp_path.
+    import src.services.profile.manager as mgr_mod
+
+    monkeypatch.setattr(mgr_mod, "DATA_DIR", str(tmp_path / "camoufox_data"))
+    monkeypatch.setattr(mgr_mod, "PROFILES_FILE", str(tmp_path / "profiles.json"))
+    import src.core.container as container_mod
+
+    monkeypatch.setattr(container_mod, "LOG_DIR", str(tmp_path / "logs"))
     (tmp_path / "profiles.json").write_text(
         json.dumps(
             {

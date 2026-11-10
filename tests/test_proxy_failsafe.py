@@ -287,6 +287,15 @@ def test_api_launch_reports_dead_proxy_error(tmp_path, monkeypatch):
     from src.core.container import Container
 
     monkeypatch.chdir(tmp_path)
+    # Keep the profile in tmp_path, not the per-user data dir (config
+    # defaults are absolute since the data-loss fix).
+    import src.services.profile.manager as mgr_mod
+
+    monkeypatch.setattr(mgr_mod, "DATA_DIR", str(tmp_path / "camoufox_data"))
+    monkeypatch.setattr(mgr_mod, "PROFILES_FILE", str(tmp_path / "profiles.json"))
+    import src.core.container as container_mod
+
+    monkeypatch.setattr(container_mod, "LOG_DIR", str(tmp_path / "logs"))
     container = Container()
     client = TestClient(create_app(container), base_url="http://127.0.0.1")
     port = _closed_port()

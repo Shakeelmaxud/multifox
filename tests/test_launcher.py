@@ -14,6 +14,70 @@ class FakeProc:
         return None
 
 
+class FakeDeadProc:
+    """A runner that already exited (poll() != None) — its browser may live on."""
+
+    def poll(self):
+        return 0
+
+
+def test_second_launch_with_dead_runner_and_orphaned_browser_is_blocked(bl, monkeypatch):
+    """The duplicate-launch bug (SHAKEEL, 2026-11-10): the runner died
+    but its Chrome window stayed open; a second Launch click must NOT
+    spawn another browser — exactly one spawn, second launch refused,
+    profile still reported running."""
+    # No browser exists before the first launch; the orphan appears only
+    # once the (dead) runner has spawned it.
+    orphaned = {"yes": False}
+
+    def fake_scan(d):
+        return [4242] if orphaned["yes"] else []
+
+    monkeypatch.setattr(launcher_mod, "find_browser_pids", fake_scan)
+
+    def spawn_dead(profile):
+        bl.spawned.append(profile.name)
+        orphaned["yes"] = True
+        return FakeDeadProc()
+
+    monkeypatch.setattr(launcher_mod, "spawn_browser", spawn_dead)
+    assert bl.start_thread(Profile(name="p"), lambda m: None) is True
+    assert bl.is_running("p") is True
+    assert bl.start_thread(Profile(name="p"), lambda m: None) is False
+    assert bl.spawned == ["p"]
+
+
+def test_second_launch_after_clean_runner_death_spawns_again(bl, monkeypatch):
+    """No orphaned browser behind the dead runner: relaunch is allowed."""
+    monkeypatch.setattr(launcher_mod, "find_browser_pids", lambda d: [])
+    calls = {"n": 0}
+
+    def spawn(profile):
+        calls["n"] += 1
+        bl.spawned.append(profile.name)
+        return FakeDeadProc() if calls["n"] == 1 else FakeProc()
+
+    monkeypatch.setattr(launcher_mod, "spawn_browser", spawn)
+    assert bl.start_thread(Profile(name="p"), lambda m: None) is True
+    assert bl.is_running("p") is False
+    assert bl.start_thread(Profile(name="p"), lambda m: None) is True
+    assert bl.spawned == ["p", "p"]
+    assert bl.is_running("p") is True
+
+
+def test_stop_kills_orphaned_browser(bl, monkeypatch):
+    """No runner session, but a browser still owns the profile dir:
+    Stop must kill it by PID instead of reporting 'not running'."""
+    killed = []
+    monkeypatch.setattr(launcher_mod, "find_browser_pids", lambda d: [4242])
+    monkeypatch.setattr(launcher_mod, "kill_process_tree", lambda pid: killed.append(pid))
+    assert bl.stop_profile("p") is True
+    assert killed == [4242]
+    monkeypatch.setattr(launcher_mod, "find_browser_pids", lambda d: [])
+    assert bl.stop_profile("p") is False
+    assert killed == [4242]
+
+
 @pytest.fixture
 def bl(monkeypatch):
     spawned = []
@@ -135,6 +199,15 @@ def test_api_launch_answers_409_when_the_browser_appeared_meanwhile(tmp_path, mo
     from src.core.container import Container
 
     monkeypatch.chdir(tmp_path)
+    # Keep the profile in tmp_path, not the per-user data dir (config
+    # defaults are absolute since the data-loss fix).
+    import src.services.profile.manager as mgr_mod
+
+    monkeypatch.setattr(mgr_mod, "DATA_DIR", str(tmp_path / "camoufox_data"))
+    monkeypatch.setattr(mgr_mod, "PROFILES_FILE", str(tmp_path / "profiles.json"))
+    import src.core.container as container_mod
+
+    monkeypatch.setattr(container_mod, "LOG_DIR", str(tmp_path / "logs"))
     container = Container()
     client = TestClient(create_app(container), base_url="http://127.0.0.1")
     assert client.post("/api/v1/profiles", json={"name": "p"}).status_code in (200, 201)

@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import json
 import os
 import pathlib
@@ -112,6 +113,79 @@ def test_runners_share_the_launcher_session(monkeypatch):
     monkeypatch.setattr(process.subprocess, "Popen", lambda args, **kw: captured.update(kw))
     process.spawn_browser(Profile(name="p"))
     assert not captured.get("start_new_session")
+
+
+# --- orphaned browsers: duplicate-launch guard (SHAKEEL, 2026-11-10) -------
+
+
+def test_matches_profile_dir_requires_a_boundary():
+    d = "/home/u/.config/multifox/camoufox_data/Shakeel"
+    assert process._matches_profile_dir(f"chrome --user-data-dir={d} --headless", d)
+    assert process._matches_profile_dir(f'chrome --user-data-dir="{d}" --headless', d)
+    # A sibling profile "Shakeel2" must NOT match a scan for "Shakeel".
+    assert not process._matches_profile_dir(f"chrome --user-data-dir={d}2 --headless", d)
+    assert not process._matches_profile_dir("chrome --headless", d)
+
+
+def test_find_browser_pids_finds_a_real_process(tmp_path):
+    # A process whose command line carries the profile dir is found; the
+    # scan never returns this test process itself. Poll briefly: the
+    # child needs a moment to exec before ps shows its command line.
+    marker = str(tmp_path / "camoufox_data" / "p")
+    proc = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(30)", marker],
+        stdout=subprocess.DEVNULL,
+    )
+    try:
+        deadline = time.time() + 5
+        while True:
+            if proc.pid in process.find_browser_pids(marker):
+                break
+            if time.time() > deadline:
+                raise AssertionError(f"pid {proc.pid} never appeared in scan")
+            time.sleep(0.1)
+    finally:
+        proc.kill()
+        proc.wait()
+    assert proc.pid not in process.find_browser_pids(marker)
+
+
+_STUBBORN_TREE = (
+    "import subprocess, signal, sys, time\n"
+    "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+    "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+    "print(child.pid, flush=True)\n"
+    "time.sleep(60)\n"
+)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX signals (SIGTERM ignore)")
+def test_terminate_tree_kills_the_browser_on_timeout():
+    """terminate() used to proc.kill() only the runner: Playwright's
+    driver + browser survived as orphans and the next launch opened a
+    duplicate window in them. On timeout the whole tree must die."""
+    proc = subprocess.Popen(
+        [sys.executable, "-c", _STUBBORN_TREE], stdout=subprocess.PIPE, text=True
+    )
+    child_pid = int(proc.stdout.readline().strip())
+    try:
+        process.terminate(proc, "p", timeout=1)
+        assert proc.poll() is not None
+        deadline = time.time() + 5
+        while True:
+            try:
+                os.kill(child_pid, 0)
+            except ProcessLookupError:
+                break
+            if time.time() > deadline:
+                raise AssertionError("orphaned child survived the tree-kill")
+            time.sleep(0.1)
+    finally:
+        with contextlib.suppress(Exception):
+            proc.kill()
+            proc.wait()
+        with contextlib.suppress(Exception):
+            os.kill(child_pid, 9)
 
 
 # --- display records: platform independent ---------------------------------------------

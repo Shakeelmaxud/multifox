@@ -1,15 +1,18 @@
 name: Build Windows
 
-# Builds the Windows .exe with Nuitka (native compile, no Python bytecode)
-# and publishes it as a GitHub Release. Triggered manually or when this
-# file itself changes, so a normal code push does not rebuild the installer.
+# Builds the Windows installer with Nuitka (native compile, no Python
+# bytecode) and publishes it as a GitHub Release. Triggered manually or
+# when this file itself changes, so a normal code push does not rebuild
+# the installer.
 #
-# The deliverable is a ZIP of the Nuitka standalone folder
-# (build/nuitka/main.dist): unzip and run MultiFox.exe. A standalone
-# folder is used instead of --onefile because the Flet/Playwright bundle
-# is large and onefile extraction on every start is slow.
+# The deliverable is ONE setup .exe (Inno Setup): download, double-click,
+# install to C:\Program Files\MultiFox, desktop + Start menu icons.
+# Profiles, browser data and logs live in %APPDATA%\MultiFox (see
+# src/core/config.py), never next to the .exe and never in %TEMP% — so
+# closing the app or deleting the download never loses data.
 #
 # Build script: scripts/build_nuitka.py (shared with local Linux builds).
+# Installer script: installer/multifox.iss (Inno Setup 6, free).
 # Protection check: scripts/check-nuitka-binary.py (replaces the old
 # PyInstaller pyinstxtractor bundle check — there is no archive to
 # extract in a Nuitka build).
@@ -39,6 +42,11 @@ jobs:
           pip install -r requirements.txt
           pip install nuitka
 
+      - name: Install Inno Setup
+        # Free installer compiler for the setup .exe. choco adds ISCC to
+        # PATH; the fallback path covers runners where it does not.
+        run: choco install innosetup -y --no-progress
+
       - name: Read version from pyproject.toml
         id: version
         shell: pwsh
@@ -67,6 +75,19 @@ jobs:
         run: |
           python scripts/check-nuitka-binary.py build/nuitka/main.dist
 
+      - name: Build the installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.version.outputs.version }}"
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue)?.Source
+          if (-not $iscc) { $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" }
+          if (-not (Test-Path $iscc)) { throw "ISCC not found at $iscc" }
+          & $iscc /DAppVersion=$ver installer\multifox.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed (exit $LASTEXITCODE)" }
+          $setup = "installer\output\MultiFox-$ver-setup.exe"
+          if (-not (Test-Path $setup)) { throw "Installer not produced: $setup" }
+          Get-Item $setup | Select-Object Name, Length
+
       - name: Smoke test the .exe (API must answer; window is best-effort)
         # The runner has no interactive desktop, so a visible window cannot be
         # required: MainWindowHandle stays 0 even for a healthy GUI app there.
@@ -76,39 +97,123 @@ jobs:
         # Port 8000 is free on the runner (checked v4), so use 18099 anyway
         # and capture the child's stderr — a dying uvicorn thread prints its
         # traceback there. Cold start can be slow, so poll for 180 s.
+        #
+        # REAL LAUNCH TEST (added 2026-11-10): the old smoke test only
+        # polled /health and never launched a browser, so it missed the
+        # Nuitka "-m chrome_engine.runner" deployment error that broke
+        # every profile launch on a real PC. This step now creates a
+        # Chrome-engine profile and launches it for real (headless), then
+        # proves a second launch is refused with 409 instead of spawning
+        # a duplicate browser, and that the profile data landed in
+        # %APPDATA%\MultiFox (never in %TEMP% / next to the .exe).
+        # The Chrome engine (~140-190 MB) downloads on first launch, so
+        # the launch is given up to 5 minutes to report ready.
         shell: pwsh
         run: |
-          Write-Host "--- pre-check: anything on port 8000? ---"
-          Get-NetTCPConnection -LocalPort 8000 -ErrorAction SilentlyContinue | Select-Object LocalAddress, LocalPort, State, OwningProcess | Format-Table -AutoSize | Out-String | Write-Host
-          $env:MULTIFOX_API_PORT = "18099"
-          $exe = "build\nuitka\main.dist\MultiFox.exe"
-          $p = Start-Process -FilePath $exe -PassThru -RedirectStandardOutput "smoke-stdout.txt" -RedirectStandardError "smoke-stderr.txt"
-          $ok = $false
-          for ($i = 0; $i -lt 36; $i++) {
-            Start-Sleep -Seconds 5
-            $p.Refresh()
-            if ($p.HasExited) { throw "MultiFox exited (exit code $($p.ExitCode)) - launch crash" }
-            try {
-              $r = Invoke-WebRequest -Uri "http://127.0.0.1:18099/api/v1/health" -UseBasicParsing -TimeoutSec 3
-              if ($r.StatusCode -eq 200) { $ok = $true; break }
-            } catch { }
-            if ($i % 6 -eq 5) { Write-Host "waiting... $(($i+1)*5)s elapsed, process alive, API not up yet" }
-          }
-          if (-not $ok) {
+          $ErrorActionPreference = "Stop"
+          $base = "http://127.0.0.1:18099/api/v1"
+          $logDir = "$env:APPDATA\MultiFox\logs"
+          function Fail-Diag($msg) {
             Write-Host "--- diagnostics: child processes ---"
-            Get-CimInstance Win32_Process -Filter "ParentProcessId = $($p.Id)" | Select-Object ProcessId, Name | Format-Table -AutoSize | Out-String | Write-Host
+            Get-CimInstance Win32_Process -Filter "ParentProcessId = $($script:p.Id)" | Select-Object ProcessId, Name | Format-Table -AutoSize | Out-String | Write-Host
             Write-Host "--- diagnostics: listeners on 18099/8000 ---"
             netstat -ano | Select-String "18099|8000" | Out-String | Write-Host
             Write-Host "--- diagnostics: child stderr ---"
             Get-Content "smoke-stderr.txt" -ErrorAction SilentlyContinue | Out-String | Write-Host
             Write-Host "--- diagnostics: child stdout ---"
             Get-Content "smoke-stdout.txt" -ErrorAction SilentlyContinue | Out-String | Write-Host
-            Write-Host "--- diagnostics: app log (last 60 lines) ---"
-            Get-ChildItem logs -Filter "multifox_*.log" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1 | ForEach-Object { Get-Content $_.FullName -Tail 60 } | Out-String | Write-Host
-            throw "MultiFox API /health did not answer within 180s - app did not start"
+            Write-Host "--- diagnostics: app log (last 80 lines) ---"
+            Get-ChildItem $logDir -Filter "multifox_*.log" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1 | ForEach-Object { Get-Content $_.FullName -Tail 80 } | Out-String | Write-Host
+            throw $msg
           }
-          Write-Host "Smoke test OK: API healthy on 18099 (PID $($p.Id))"
-          Stop-Process -Id $p.Id -Force
+          Write-Host "--- pre-check: anything on port 8000? ---"
+          Get-NetTCPConnection -LocalPort 8000 -ErrorAction SilentlyContinue | Select-Object LocalAddress, LocalPort, State, OwningProcess | Format-Table -AutoSize | Out-String | Write-Host
+          $env:MULTIFOX_API_PORT = "18099"
+          $env:MULTIFOX_HEADLESS = "true"
+          $exe = "build\nuitka\main.dist\MultiFox.exe"
+          $script:p = Start-Process -FilePath $exe -PassThru -RedirectStandardOutput "smoke-stdout.txt" -RedirectStandardError "smoke-stderr.txt"
+          $ok = $false
+          for ($i = 0; $i -lt 36; $i++) {
+            Start-Sleep -Seconds 5
+            $script:p.Refresh()
+            if ($script:p.HasExited) { Fail-Diag "MultiFox exited (exit code $($script:p.ExitCode)) - launch crash" }
+            try {
+              $r = Invoke-WebRequest -Uri "$base/health" -UseBasicParsing -TimeoutSec 3
+              if ($r.StatusCode -eq 200) { $ok = $true; break }
+            } catch { }
+            if ($i % 6 -eq 5) { Write-Host "waiting... $(($i+1)*5)s elapsed, process alive, API not up yet" }
+          }
+          if (-not $ok) { Fail-Diag "MultiFox API /health did not answer within 180s - app did not start" }
+          Write-Host "Smoke test OK: API healthy on 18099 (PID $($script:p.Id))"
+
+          Write-Host "--- create Chrome profile ---"
+          $body = @{ name = "smoke-chrome"; os_type = "windows"; engine = "chrome" } | ConvertTo-Json
+          $r = Invoke-WebRequest -Uri "$base/profiles" -Method Post -Body $body -ContentType "application/json" -UseBasicParsing -TimeoutSec 30
+          if ($r.StatusCode -ne 201) { Fail-Diag "profile create failed: $($r.StatusCode) $($r.Content)" }
+          Write-Host "profile created: $($r.Content)"
+
+          Write-Host "--- launch the Chrome profile for real (up to 5 min) ---"
+          # The launch call blocks up to LAUNCH_WAIT_TIMEOUT (90s) and
+          # returns 200+success once the runner prints BROWSER_STARTED,
+          # 202 "still starting" if the Chrome engine download is still
+          # running, or 502 with the failure reason. is_running alone
+          # only proves the runner process is alive, so the real proof
+          # is the monitor's "Browser started for profile" log line —
+          # it is written only when the runner's stdout says
+          # BROWSER_STARTED, i.e. a real Chrome window is up.
+          $launched = $false
+          $t0 = Get-Date
+          try {
+            $r = Invoke-WebRequest -Uri "$base/browser/smoke-chrome/launch" -Method Post -UseBasicParsing -TimeoutSec 200
+            $j = $r.Content | ConvertFrom-Json
+            if ($r.StatusCode -eq 200 -and $j.success) { $launched = $true }
+          } catch {
+            $code = $_.Exception.Response.StatusCode.Value__
+            $detail = $_.ErrorDetails.Message
+            Write-Host "launch call returned HTTP $code : $detail"
+            if ($code -eq 502) { Fail-Diag "Chrome launch FAILED outright: $detail" }
+          }
+          while (-not $launched -and ((Get-Date) - $t0).TotalSeconds -lt 300) {
+            Start-Sleep -Seconds 10
+            $log = Get-ChildItem $logDir -Filter "multifox_*.log" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+            if ($log -and (Select-String -Path $log.FullName -Pattern "Browser started for profile: smoke-chrome" -Quiet)) { $launched = $true; break }
+            try {
+              $s = Invoke-WebRequest -Uri "$base/browser/smoke-chrome/status" -UseBasicParsing -TimeoutSec 5
+              if (-not ($s.Content | ConvertFrom-Json).is_running) { Fail-Diag "runner died before the browser started (see log above)" }
+            } catch {
+              Write-Host "status poll failed (retrying): $($_.Exception.Message)"
+            }
+            Write-Host "still waiting for browser... $([int]((Get-Date) - $t0).TotalSeconds)s"
+          }
+          if (-not $launched) { Fail-Diag "Chrome profile did NOT launch within 5 min (Nuitka -m / engine failure?)" }
+          Write-Host "REAL LAUNCH OK: Chrome browser is running for smoke-chrome"
+
+          Write-Host "--- second launch must be refused (409), never a duplicate ---"
+          try {
+            $r2 = Invoke-WebRequest -Uri "$base/browser/smoke-chrome/launch" -Method Post -UseBasicParsing -TimeoutSec 30
+            Fail-Diag "second launch was NOT refused (HTTP $($r2.StatusCode)) - duplicate browser spawned"
+          } catch {
+            $code = $_.Exception.Response.StatusCode.Value__
+            if ($code -ne 409) { Fail-Diag "second launch returned HTTP $code, expected 409" }
+            Write-Host "second launch correctly refused with 409"
+          }
+
+          Write-Host "--- stop the browser ---"
+          $r = Invoke-WebRequest -Uri "$base/browser/smoke-chrome/stop" -Method Post -UseBasicParsing -TimeoutSec 30
+          if ($r.StatusCode -ne 200) { Fail-Diag "stop failed: $($r.StatusCode) $($r.Content)" }
+
+          Write-Host "--- data must live in %APPDATA%\MultiFox (fix 3) ---"
+          if (-not (Test-Path "$env:APPDATA\MultiFox\profiles.json")) { Fail-Diag "profiles.json NOT in %APPDATA%\MultiFox" }
+          if (-not (Test-Path "$env:APPDATA\MultiFox\camoufox_data\smoke-chrome")) { Fail-Diag "profile data dir NOT in %APPDATA%\MultiFox\camoufox_data" }
+          Write-Host "DATA DIR OK: profiles + browser data under %APPDATA%\MultiFox"
+
+          Write-Host "--- GUI subsystem check (no console window) ---"
+          $bytes = [System.IO.File]::ReadAllBytes($exe)
+          $peOff = [BitConverter]::ToInt32($bytes, 0x3C)
+          $subsystem = [BitConverter]::ToUInt16($bytes, $peOff + 24 + 68)
+          if ($subsystem -ne 2) { Fail-Diag "MultiFox.exe subsystem is $subsystem, expected 2 (GUI) - console window will appear" }
+          Write-Host "SUBSYSTEM OK: GUI (2), no console window"
+          Stop-Process -Id $script:p.Id -Force
 
       - name: Debug on failure — run from source on the same runner
         # If the .exe hangs, is it the bundle or this runner? The build job
@@ -139,16 +244,11 @@ jobs:
           Get-ChildItem "smoke-source-logs" -Filter "multifox_*.log" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1 | ForEach-Object { Get-Content $_.FullName -Tail 40 } | Out-String | Write-Host
           if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
 
-      - name: Zip the standalone folder
-        shell: pwsh
-        run: |
-          Compress-Archive -Path build\nuitka\main.dist -DestinationPath "MultiFox-${{ steps.version.outputs.version }}-windows.zip"
-
-      - name: Upload .zip as artifact
+      - name: Upload setup .exe as artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MultiFox-Windows
-          path: MultiFox-${{ steps.version.outputs.version }}-windows.zip
+          name: MultiFox-Windows-Setup
+          path: installer/output/MultiFox-${{ steps.version.outputs.version }}-setup.exe
 
       - name: Create GitHub Release
         env:
@@ -158,4 +258,4 @@ jobs:
           $ver = "${{ steps.version.outputs.version }}"
           gh release delete "v$ver" --yes --cleanup-tag 2>$null
           if ($LASTEXITCODE -ne 0) { Write-Host "No existing release to delete." }
-          gh release create "v$ver" "MultiFox-$ver-windows.zip" --title "MultiFox v$ver" --notes "MultiFox $ver for Windows (Nuitka native build — no Python bytecode inside). Unzip and run MultiFox.exe. Free tier: 5 profiles; a Pro licence key unlocks unlimited profiles. See the README for the full feature list."
+          gh release create "v$ver" "installer\output\MultiFox-$ver-setup.exe" --title "MultiFox v$ver" --notes "MultiFox $ver for Windows (Nuitka native build — no Python bytecode inside). Download the setup .exe, double-click to install to C:\Program Files\MultiFox. Your profiles live in %APPDATA%\MultiFox and survive reinstalls. Free tier: 5 profiles; a Pro licence key unlocks unlimited profiles. See the README for the full feature list."

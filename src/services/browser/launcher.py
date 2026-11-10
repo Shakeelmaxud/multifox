@@ -1,19 +1,28 @@
 import atexit
 import contextlib
 import json
+import os
 import subprocess
 import threading
+import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterator
 from typing import Any
 
+from ...core.config import DATA_DIR
 from ...core.logging import get_logger
 from ...core.strings import get_string
 from ...models.profile import Profile
 from ..proxy.failsafe import verify_proxy_before_launch
 from .control import TOKEN_HEADER
-from .process import spawn_browser, terminate, wait_for_exit
+from .process import (
+    find_browser_pids,
+    kill_process_tree,
+    spawn_browser,
+    terminate,
+    wait_for_exit,
+)
 
 logger = get_logger("browser.launcher")
 
@@ -64,6 +73,13 @@ class BrowserLauncher:
         self._launch_results: dict[str, _LaunchResult] = {}
         self._busy: set[str] = set()
         self._controls: dict[str, tuple[int, str]] = {}
+        # Orphan-scan cache for the display path (is_running): enumerating
+        # processes shells out (~0.3-1s on Windows), and the UI calls
+        # is_running per row on every refresh. Decision points (launch /
+        # stop / exclusive) always scan fresh — a duplicate must never
+        # hinge on a stale verdict.
+        self._orphan_cache: dict[str, tuple[float, bool]] = {}
+        self._orphan_ttl = 5.0
         # Vault: when attached, the launch-time proxy is resolved here —
         # credentials stored in the vault are re-assembled onto the
         # profile's scheme://host:port, and a launch that needs vault
@@ -79,6 +95,29 @@ class BrowserLauncher:
     def vault_service(self, service) -> None:
         self._vault_service = service
 
+    def _profile_data_dir(self, profile_name: str) -> str:
+        return os.path.abspath(os.path.join(DATA_DIR, profile_name))
+
+    def has_orphaned_browser(self, profile_name: str, *, fresh: bool = False) -> bool:
+        """True when a browser process still owns this profile's data dir
+        even though no runner session tracks it — an orphaned Chrome /
+        Firefox from a crashed or killed runner, or from another app
+        process that still has the browser open. Launching again would
+        open a duplicate window inside that browser, so it counts as
+        running.
+
+        `fresh=True` scans right now (launch / stop / exclusive — the
+        duplicate decision must be exact). Otherwise a cached verdict
+        up to _orphan_ttl old is reused (display path).
+        """
+        if not fresh:
+            hit = self._orphan_cache.get(profile_name)
+            if hit is not None and time.monotonic() - hit[0] < self._orphan_ttl:
+                return hit[1]
+        alive = bool(find_browser_pids(self._profile_data_dir(profile_name)))
+        self._orphan_cache[profile_name] = (time.monotonic(), alive)
+        return alive
+
     @contextlib.contextmanager
     def exclusive(self, profile_name: str) -> Iterator[None]:
         """Hold a stopped profile's data dir; launches are refused meanwhile."""
@@ -90,6 +129,9 @@ class BrowserLauncher:
                 raise ProfileBusyError(profile_name)
             self._busy.add(profile_name)
         try:
+            # A browser orphaned by a dead runner still owns the data dir.
+            if self.has_orphaned_browser(profile_name, fresh=True):
+                raise ProfileBusyError(profile_name)
             yield
         finally:
             with self._lock:
@@ -135,13 +177,36 @@ class BrowserLauncher:
         another launch or a stopped-profile operation holds the profile.
         """
         with self._lock:
-            if profile.name in self._active_sessions:
-                return False
+            proc = self._active_sessions.get(profile.name)
+            if proc is not None:
+                if proc.poll() is None:
+                    return False
+                # Stale entry: the runner died. Drop it — but an orphaned
+                # browser is checked below before any new spawn.
+                del self._active_sessions[profile.name]
+                self._stop_notifiers.pop(profile.name, None)
+                self._controls.pop(profile.name, None)
             if profile.name in self._busy:
                 raise ProfileBusyError(profile.name)
             # Reserve the profile until the process is registered, so two
             # concurrent launches cannot both spawn a browser.
             self._busy.add(profile.name)
+
+        # A browser orphaned by a dead runner (or by another app process)
+        # still owns this profile: launching again would open a duplicate
+        # window inside it, so refuse — the caller reports "already
+        # running" instead of spawning. The scan is fresh (never cached)
+        # and runs outside the lock (it shells out); the _busy
+        # reservation above blocks any concurrent launch meanwhile.
+        if self.has_orphaned_browser(profile.name, fresh=True):
+            with self._lock:
+                self._busy.discard(profile.name)
+            log_callback(get_string("browser_orphaned", name=profile.name))
+            logger.warning(
+                "Launch refused for profile %s: browser already running (orphaned)",
+                profile.name,
+            )
+            return False
 
         stop_event = threading.Event()
         notify_lock = threading.Lock()
@@ -223,15 +288,34 @@ class BrowserLauncher:
 
     def stop_profile(self, profile_name: str, timeout: int = 2) -> bool:
         with self._lock:
-            if profile_name not in self._active_sessions:
-                return False
-            proc = self._active_sessions.pop(profile_name)
+            proc = self._active_sessions.pop(profile_name, None)
             notifier = self._stop_notifiers.pop(profile_name, None)
             self._controls.pop(profile_name, None)
-        if notifier:
-            notifier.set()
-        terminate(proc, profile_name, timeout)
-        logger.info("Stopped browser for profile: %s", profile_name)
+        if proc is not None:
+            if notifier:
+                notifier.set()
+            terminate(proc, profile_name, timeout)
+            logger.info("Stopped browser for profile: %s", profile_name)
+            self._stop_sync_sessions(profile_name)
+            return True
+        # No runner session: an orphaned browser may still own the
+        # profile (runner died, app restarted). Stop it by PID so the
+        # user is never stuck with a browser they cannot close.
+        pids = find_browser_pids(self._profile_data_dir(profile_name))
+        if not pids:
+            return False
+        for pid in pids:
+            kill_process_tree(pid)
+        self._orphan_cache.pop(profile_name, None)
+        logger.info(
+            "Stopped orphaned browser for profile: %s (pids %s)",
+            profile_name,
+            pids,
+        )
+        self._stop_sync_sessions(profile_name)
+        return True
+
+    def _stop_sync_sessions(self, profile_name: str) -> None:
         # A sync session mirrors the source profile's input: with the source
         # gone there is nothing to mirror, so the session ends here — this
         # covers stops from the desktop app, the API and warm-up cleanup.
@@ -251,7 +335,6 @@ class BrowserLauncher:
                     )
         except Exception as e:  # noqa: BLE001 - never fail a stop over sync
             logger.warning("Could not stop sync sessions for %s: %s", profile_name, e)
-        return True
 
     def control(
         self,
@@ -299,14 +382,21 @@ class BrowserLauncher:
 
     def is_running(self, profile_name: str) -> bool:
         with self._lock:
-            if profile_name not in self._active_sessions:
-                return False
-            if self._active_sessions[profile_name].poll() is None:
-                return True
-            del self._active_sessions[profile_name]
-            self._stop_notifiers.pop(profile_name, None)
-            self._controls.pop(profile_name, None)
-            return False
+            proc = self._active_sessions.get(profile_name)
+            if proc is not None:
+                if proc.poll() is None:
+                    return True
+                del self._active_sessions[profile_name]
+                self._stop_notifiers.pop(profile_name, None)
+                self._controls.pop(profile_name, None)
+                # The runner just died: any cached orphan verdict predates
+                # it, so drop it — the check below must scan fresh.
+                self._orphan_cache.pop(profile_name, None)
+        # No live runner: a browser orphaned by a dead runner still
+        # counts as running — the UI button, the API 409 guard and bulk
+        # launch all read this, and launching again would open a
+        # duplicate window inside the orphaned browser.
+        return self.has_orphaned_browser(profile_name)
 
     def _monitor_process(
         self,

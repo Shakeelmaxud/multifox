@@ -16,8 +16,27 @@ from src.services.profile.manager import ProfileManager
 
 @pytest.fixture
 def workdir(tmp_path, monkeypatch):
-    # profiles.json, camoufox_data/ and logs/ are relative to the working directory.
+    # profiles.json, camoufox_data/ and logs/ live in the workdir, not in
+    # the per-user data dir: config defaults are absolute since the
+    # data-loss fix (%APPDATA%/MultiFox, ~/.config/multifox), so point
+    # the config and its consumers at tmp_path (same pattern as
+    # test_backend_fixes.manager_in_tmp).
     monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("MULTIFOX_DATA_DIR", str(tmp_path / "camoufox_data"))
+    monkeypatch.setenv("MULTIFOX_PROFILES_FILE", str(tmp_path / "profiles.json"))
+    monkeypatch.setenv("MULTIFOX_LOG_DIR", str(tmp_path / "logs"))
+    import src.core.config as cfg
+
+    monkeypatch.setattr(cfg, "DATA_DIR", str(tmp_path / "camoufox_data"))
+    monkeypatch.setattr(cfg, "PROFILES_FILE", str(tmp_path / "profiles.json"))
+    monkeypatch.setattr(cfg, "LOG_DIR", str(tmp_path / "logs"))
+    import src.services.profile.manager as mgr_mod
+
+    monkeypatch.setattr(mgr_mod, "DATA_DIR", str(tmp_path / "camoufox_data"))
+    monkeypatch.setattr(mgr_mod, "PROFILES_FILE", str(tmp_path / "profiles.json"))
+    import src.core.container as container_mod
+
+    monkeypatch.setattr(container_mod, "LOG_DIR", str(tmp_path / "logs"))
     return tmp_path
 
 

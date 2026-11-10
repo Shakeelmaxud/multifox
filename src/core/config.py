@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 try:
     from dotenv import load_dotenv
@@ -13,9 +14,29 @@ def _env(key: str, default: str) -> str:
     return os.getenv(f"MULTIFOX_{key}", default)
 
 
-PROFILES_FILE = _env("PROFILES_FILE", "profiles.json")
-DATA_DIR = _env("DATA_DIR", "camoufox_data")
-LOG_DIR = _env("LOG_DIR", "logs")
+def _default_data_dir() -> str:
+    """Stable per-user home for profiles, browser data and logs.
+
+    The old CWD-relative defaults ("profiles.json", "camoufox_data",
+    "logs") meant a user who ran the exe from inside the downloaded
+    ZIP lost everything on close: Windows extracts a ZIP to a %TEMP%
+    folder and wipes it. Anchor to the per-user app-data dir instead
+    (%APPDATA%\\MultiFox on Windows, ~/.config/multifox elsewhere)
+    so profiles survive closing the app, moving the exe, or deleting
+    the download folder. The MULTIFOX_* env overrides still win
+    (tests and power users rely on them).
+    """
+    if os.name == "nt":
+        base = os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
+        return os.path.join(base, "MultiFox")
+    return os.path.join(str(Path.home()), ".config", "multifox")
+
+
+_DEFAULT_DIR = _default_data_dir()
+
+PROFILES_FILE = _env("PROFILES_FILE", os.path.join(_DEFAULT_DIR, "profiles.json"))
+DATA_DIR = _env("DATA_DIR", os.path.join(_DEFAULT_DIR, "camoufox_data"))
+LOG_DIR = _env("LOG_DIR", os.path.join(_DEFAULT_DIR, "logs"))
 LOG_LEVEL = _env("LOG_LEVEL", "INFO")
 PROXY_CHECK_TIMEOUT = int(_env("PROXY_TIMEOUT", "10"))
 LANGUAGE = _env("LANG", "en")

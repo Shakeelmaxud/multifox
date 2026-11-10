@@ -169,6 +169,15 @@ def main() -> int:
             # console-subsystem exe and Windows opens a black console
             # window next to the app on every double-click.
             "--windows-console-mode=disable",
+            # Profile launch spawns the browser as
+            #   [sys.executable, "-m", "chrome_engine.runner", ...]
+            # (src/services/browser/process.py) — the app re-invokes
+            # itself with -m. Nuitka's deployment mode blocks a frozen
+            # exe doing that ("the program tried to call itself with
+            # '-m' argument: 'chrome_engine.runner'") and the launch
+            # fails; the error itself prescribes this flag, which keeps
+            # deployment mode but disables just that check.
+            "--no-deployment-flag=self",
             f"--windows-company-name=Shakeel Ahmad",
             "--windows-product-name=MultiFox",
             f"--windows-file-version={version}.0",

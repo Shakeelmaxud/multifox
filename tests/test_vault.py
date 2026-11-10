@@ -492,6 +492,15 @@ def test_full_app_returns_423_while_locked(tmp_path, monkeypatch):
     data_dir = str(tmp_path / "data")
     monkeypatch.setattr(vault_svc_mod, "DATA_DIR", data_dir)
     monkeypatch.setattr(vault_store_mod, "DATA_DIR", data_dir)
+    # Keep profiles/logs in tmp_path too, not the per-user data dir
+    # (config defaults are absolute since the data-loss fix).
+    import src.services.profile.manager as mgr_mod
+
+    monkeypatch.setattr(mgr_mod, "DATA_DIR", str(tmp_path / "camoufox_data"))
+    monkeypatch.setattr(mgr_mod, "PROFILES_FILE", str(tmp_path / "profiles.json"))
+    import src.core.container as container_mod
+
+    monkeypatch.setattr(container_mod, "LOG_DIR", str(tmp_path / "logs"))
     svc = VaultService.shared()
     svc.create(PW)
     svc.lock()
@@ -533,6 +542,15 @@ def test_full_app_without_vault_is_unlocked(tmp_path, monkeypatch):
     data_dir = str(tmp_path / "data")
     monkeypatch.setattr(vault_svc_mod, "DATA_DIR", data_dir)
     monkeypatch.setattr(vault_store_mod, "DATA_DIR", data_dir)
+    # Keep profiles/logs in tmp_path too, not the per-user data dir
+    # (config defaults are absolute since the data-loss fix).
+    import src.services.profile.manager as mgr_mod
+
+    monkeypatch.setattr(mgr_mod, "DATA_DIR", str(tmp_path / "camoufox_data"))
+    monkeypatch.setattr(mgr_mod, "PROFILES_FILE", str(tmp_path / "profiles.json"))
+    import src.core.container as container_mod
+
+    monkeypatch.setattr(container_mod, "LOG_DIR", str(tmp_path / "logs"))
     try:
         from src.api.app import create_app
         from src.core.container import Container
